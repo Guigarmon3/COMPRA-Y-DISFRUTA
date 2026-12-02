@@ -9,10 +9,12 @@
     background-color: #fbbf24;
     color: #0f172a;
     border: 2px solid #0f172a;
-    padding: 9px 26px;
-    font-size: 15.2px;
+    padding: clamp(7px, 0.8vw, 10px) clamp(10px, 1.8vw, 26px);
+    font-size: clamp(12px, 1.05vw, 15.2px);
     font-weight: bolder;
     letter-spacing: 0.5px;
+    white-space: nowrap;
+    flex: 0 0 auto;
     cursor: pointer;
     transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
 }
