@@ -982,12 +982,53 @@ function etiquetaSesion(sesion) {
     return `${formatearFechaHoraSesion(sesion.fecha_hora)} · ${sesion.tipo}`;
 }
 
-// Funcion para crear cada ticket de compra
+// Evita que un doble clic cree dos tickets de la misma película.
+let ticketEnProceso = false;
+
 async function creteTicket(nombre) {
+    if (ticketEnProceso) return;
+    ticketEnProceso = true;
+    try {
+        return await crearTicketInterno(nombre);
+    } finally {
+        ticketEnProceso = false;
+    }
+}
+
+// Funcion para crear cada ticket de compra
+async function crearTicketInterno(nombre) {
     if (sesion) {
-        // Solo se puede comprar para una pelicula a la vez
+        // Solo puede haber un ticket por película. Si ya está en el carrito,
+        // no se crea otra línea: se abre el carrito y se resalta su ticket
+        // para que la cantidad se cambie con + y −.
         const peliEnCarrito = document.querySelector(".PreTicketNombre");
-        if (peliEnCarrito && peliEnCarrito.textContent !== nombre) {
+        if (peliEnCarrito && peliEnCarrito.textContent.trim() === String(nombre).trim()) {
+            cerrarEvento();
+            if (document.querySelector(".carrito").hidden === true) {
+                abrirCarrito();
+            }
+
+            const ticketExistente = peliEnCarrito.closest(".PreTicket");
+            if (ticketExistente) {
+                ticketExistente.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                clearTimeout(ticketExistente.tqAvisoTimer);
+                ticketExistente.classList.remove("tq-ticket-aviso");
+                void ticketExistente.offsetWidth;
+                ticketExistente.classList.add("tq-ticket-aviso");
+                ticketExistente.tqAvisoTimer = setTimeout(function () {
+                    ticketExistente.classList.remove("tq-ticket-aviso");
+                }, 2200);
+            }
+
+            pushNotifyError(
+                "Ya está en tu carrito",
+                "Solo puedes tener un ticket por película. Cambia la cantidad con + y −."
+            );
+            return;
+        }
+
+        // Solo se puede comprar para una pelicula a la vez
+        if (peliEnCarrito && peliEnCarrito.textContent.trim() !== String(nombre).trim()) {
             const resultado = await Swal.fire({
                 title: "Ya tienes otra película",
                 text: "Tu carrito tiene entradas de \"" + peliEnCarrito.textContent + "\". ¿Quieres borrarlas y comprar para \"" + nombre + "\"?",

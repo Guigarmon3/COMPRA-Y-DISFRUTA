@@ -8002,3 +8002,26 @@ body.taquik-v2 .admin-icono {
     body.taquik-v2 .main-header.scrolled .logo-container img { height: 24px; }
     body.taquik-v2 .main-header.scrolled .logo-word b { font-size: 14px; }
 }
+
+/* ==========================================================================
+   AVISO: PELÍCULA YA EN EL CARRITO
+   Al intentar comprar de nuevo la misma película se resalta su ticket para
+   que la cantidad se cambie con los botones + y −.
+   ========================================================================== */
+
+body.taquik-v2 .PreTicket.tq-ticket-aviso {
+    outline: 2px solid var(--tq-orange);
+    outline-offset: 2px;
+    animation: tq-aviso-ticket 0.9s var(--tq-ease) 2;
+}
+
+@keyframes tq-aviso-ticket {
+    0%, 100% { outline-offset: 2px; }
+    50% { outline-offset: 7px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.taquik-v2 .PreTicket.tq-ticket-aviso {
+        animation: none;
+    }
+}
