@@ -1647,3 +1647,6358 @@ body:has(.modal:not([hidden])) {
         scroll-behavior: auto !important;
     }
 }
+
+/* ==========================================================================
+   CARRITO · REDISEÑO
+   Panel más ancho, selector visual de sesiones y controles grandes.
+   ========================================================================== */
+
+/* Deja más aire a la derecha cuando el panel está abierto en escritorio */
+@media (min-width: 1180px) {
+    body.carrito-abierto #eventos,
+    body.carrito-abierto #sesiones,
+    body.carrito-abierto #salas,
+    body.carrito-abierto #informacion {
+        padding-right: 660px;
+    }
+}
+
+/* En el rango intermedio el panel todavía es grande: se deja el mismo
+   aire que en la maqueta para que el contenido no quede tan tapado. */
+@media (min-width: 1001px) and (max-width: 1179px) {
+    body.carrito-abierto #eventos,
+    body.carrito-abierto #sesiones,
+    body.carrito-abierto #salas,
+    body.carrito-abierto #informacion {
+        padding-right: 560px;
+    }
+}
+
+body .carrito {
+    --tq-orange: #F97316;
+    --tq-amber: #FBBF24;
+    --tq-display: "Archivo", "Arial Black", Arial, sans-serif;
+    --tq-body: "Manrope", "Segoe UI", system-ui, sans-serif;
+    --tq-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+    width: 620px;
+    max-width: calc(100vw - 32px);
+    right: 18px;
+    max-height: calc(100vh - var(--header-offset, 96px) - 32px);
+    background: #0B1526;
+    border: 1px solid #2E4057;
+    border-top: 4px solid var(--tq-orange);
+    box-shadow: -20px 24px 60px rgba(2, 6, 16, 0.55);
+    font-family: var(--tq-body);
+}
+
+body .carrito,
+body .carrito * {
+    font-family: var(--tq-body);
+}
+
+body .carrito h2,
+body .carrito button,
+body .carrito .PreTicketNombre,
+body .carrito .precioTotalCarrito p {
+    font-family: var(--tq-display);
+}
+
+body .carrito-cabecera {
+    padding: 20px 24px;
+    background: #111C30;
+    border-bottom: 1px solid #2A3A52;
+}
+
+body .carrito-cabecera h2 {
+    color: #FFFFFF;
+    font-size: 30px;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+}
+
+body .carrito-sub {
+    display: block;
+    margin-top: 5px;
+    color: #7F93AE;
+    font-family: var(--tq-display);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+body .carrito-borrar {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    background: #0A1424;
+    border: 1px solid #2E4057;
+    color: #AFC0D6;
+    font-size: 26px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color 0.2s ease,
+                border-color 0.2s ease,
+                color 0.2s ease;
+}
+
+body .carrito-borrar:hover {
+    background: var(--tq-orange);
+    border-color: var(--tq-orange);
+    color: #0F172A;
+}
+
+body .carrito-lista {
+    padding: 20px;
+    gap: 20px;
+}
+
+body .PreTicket {
+    padding: 18px;
+    background: #101D31;
+    border: 1px solid #2E4057;
+    border-left: 5px solid var(--tq-amber);
+}
+
+body .PreTicket:hover {
+    border-color: var(--tq-orange);
+    box-shadow: 4px 4px 0 rgba(3, 8, 18, 0.5);
+}
+
+body .Object {
+    grid-template-columns: 108px minmax(0, 1fr);
+    gap: 12px 18px;
+}
+
+body .imgPreTicket {
+    width: 108px;
+    height: 162px;
+    border: 0;
+}
+
+body .PreTicketNombre {
+    font-family: var(--tq-display);
+    font-size: 23px;
+    font-weight: 700;
+    line-height: 1.18;
+    letter-spacing: -0.01em;
+}
+
+body .PreTicketSala {
+    margin-top: 7px;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.45;
+    letter-spacing: 0.04em;
+}
+
+/* ---------- Selector visual de sesiones ---------- */
+
+/* Los desplegables originales siguen en el DOM para que script.js los lea,
+   pero no se muestran: su sitio lo ocupa el selector visual. */
+body .sesionSelectores[hidden],
+body .tipoButaca[hidden] {
+    display: none !important;
+}
+
+body .tq-sesiones {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid #24344C;
+}
+
+body .tq-sesiones-cabecera {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+body .tq-sesiones-titulo {
+    margin: 0;
+    color: #FFFFFF;
+    font-family: var(--tq-display);
+    font-size: 19px;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+}
+
+body .tq-sesiones-cuenta {
+    color: #8FA3BC;
+    font-size: 12.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+body .tq-sesiones-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+body .tq-sesion {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+        "fecha precio"
+        "hora hora"
+        "sala sala";
+    gap: 4px 10px;
+    min-height: 92px;
+    padding: 10px 12px;
+    background: #0A1424;
+    border: 2px solid #2E4057;
+    color: #DCE6F2;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.16s var(--tq-ease),
+                background-color 0.16s var(--tq-ease),
+                transform 0.16s var(--tq-ease);
+}
+
+body .tq-sesion:hover {
+    border-color: var(--tq-orange);
+    background: #12213A;
+    transform: translateY(-1px);
+}
+
+body .tq-sesion:focus-visible {
+    outline: 3px solid var(--tq-amber);
+    outline-offset: 2px;
+}
+
+body .tq-sesion.activa {
+    border-color: var(--tq-orange);
+    background: #1B2A44;
+    box-shadow: inset 0 0 0 1px var(--tq-orange);
+}
+
+body .tq-sesion.activa::after {
+    content: "✓";
+    position: absolute;
+    top: -9px;
+    right: -9px;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    background: var(--tq-orange);
+    color: #0F172A;
+    font-size: 15px;
+    font-weight: 900;
+    border-radius: 50%;
+}
+
+body .tq-sesion-fecha {
+    grid-area: fecha;
+    color: var(--tq-amber);
+    font-size: 11.5px;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+body .tq-sesion-hora {
+    grid-area: hora;
+    color: #FFFFFF;
+    font-family: var(--tq-display);
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.01em;
+}
+
+body .tq-sesion-precio {
+    grid-area: precio;
+    align-self: center;
+    color: var(--tq-amber);
+    font-family: var(--tq-display);
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+body .tq-sesion-sala {
+    grid-area: sala;
+    color: #A9BAD0;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+body .tq-sesiones-cargando,
+body .tq-sesiones-aviso {
+    margin: 0;
+    padding: 14px;
+    background: #0A1424;
+    border: 1px dashed #3B516E;
+    color: #A9BAD0;
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+/* ---------- Tipo de butaca ---------- */
+
+body .tq-butaca {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid #24344C;
+}
+
+body .tq-butaca-titulo {
+    margin: 0 0 10px;
+    color: #8FA3BC;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+body .tq-butaca-opciones {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+body .tq-butaca-opcion {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    min-height: 58px;
+    padding: 10px 14px;
+    background: #0A1424;
+    border: 2px solid #2E4057;
+    color: #DCE6F2;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.16s var(--tq-ease),
+                background-color 0.16s var(--tq-ease);
+}
+
+body .tq-butaca-opcion:hover {
+    border-color: var(--tq-orange);
+    background: #12213A;
+}
+
+body .tq-butaca-opcion:focus-visible {
+    outline: 3px solid var(--tq-amber);
+    outline-offset: 2px;
+}
+
+body .tq-butaca-opcion.activa {
+    border-color: var(--tq-orange);
+    background: #1B2A44;
+}
+
+body .tq-butaca-nombre {
+    font-family: var(--tq-display);
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1.1;
+}
+
+body .tq-butaca-precio {
+    color: var(--tq-amber);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+body .tq-butaca-ayuda {
+    margin: 8px 0 0;
+    color: #8FA3BC;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+/* ---------- Cantidad, precio de línea y quitar ---------- */
+
+body .PreTicketInputs {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid #24344C;
+    gap: 10px;
+}
+
+body .tq-cantidad-label {
+    margin-right: auto;
+    color: #8FA3BC;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+body .PreTicketInputs button {
+    width: 48px;
+    height: 48px;
+    background: #0A1424;
+    border: 2px solid #2E4057;
+    font-size: 22px;
+}
+
+body .cantidadTicket {
+    width: 58px;
+    height: 48px;
+    line-height: 44px;
+    background: #0A1424;
+    border: 2px solid #2E4057;
+    font-family: var(--tq-display);
+    font-size: 19px;
+    font-weight: 700;
+}
+
+body .tq-linea {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-top: 14px;
+}
+
+body .tq-linea-precio {
+    margin: 0;
+    color: #FFFFFF;
+    font-family: var(--tq-display);
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+}
+
+body .tq-quitar {
+    min-height: 44px;
+    padding: 10px 16px;
+    background: transparent;
+    border: 2px solid #3B516E;
+    color: #C7D5E6;
+    font-family: var(--tq-display);
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: border-color 0.16s var(--tq-ease),
+                color 0.16s var(--tq-ease);
+}
+
+body .tq-quitar:hover {
+    border-color: #F87171;
+    color: #FCA5A5;
+}
+
+body .tq-quitar:focus-visible {
+    outline: 3px solid var(--tq-amber);
+    outline-offset: 2px;
+}
+
+/* ---------- Pie de pago ---------- */
+
+body .precioTotalCarrito {
+    padding: 20px 24px 24px;
+    background: #0E192B;
+    border-top: 1px solid #2A3A52;
+}
+
+body .precioTotalCarrito p {
+    margin-bottom: 14px;
+    color: #FFFFFF;
+    font-size: 30px;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+}
+
+body .tq-resumen-pago {
+    margin: 0 0 4px;
+    color: #9FB1C7;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+body .comprarCarrito {
+    min-height: 62px;
+    padding: 13px 16px;
+    background: var(--tq-orange);
+    border: 1px solid var(--tq-orange);
+    color: #0F172A;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+body .comprarCarrito:hover {
+    background: var(--tq-amber);
+    border-color: var(--tq-amber);
+}
+
+body .tq-pago-nota {
+    margin-top: 12px;
+    color: #7F93AC;
+    font-size: 13px;
+    line-height: 1.4;
+    text-align: center;
+}
+
+/* ---------- Carrito en tablet y móvil ---------- */
+
+@media (max-width: 700px) {
+    body .carrito {
+        left: 12px;
+        right: 12px;
+        width: auto;
+        max-width: none;
+        top: calc(var(--header-offset, 96px) + 10px);
+        max-height: calc(100vh - var(--header-offset, 96px) - 22px);
+    }
+
+    body .tq-sesiones-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 480px) {
+    body .carrito {
+        left: 10px;
+        right: 10px;
+    }
+
+    body .carrito-cabecera { padding: 16px 18px; }
+    body .carrito-cabecera h2 { font-size: 26px; }
+    body .carrito-sub { font-size: 13px; }
+
+    body .carrito-lista {
+        padding: 14px;
+        gap: 16px;
+    }
+
+    body .PreTicket { padding: 14px; }
+
+    body .Object {
+        grid-template-columns: 92px minmax(0, 1fr);
+        gap: 10px 14px;
+    }
+
+    body .imgPreTicket {
+        width: 92px;
+        height: 138px;
+    }
+
+    body .PreTicketNombre { font-size: 20px; }
+    body .PreTicketSala { font-size: 14px; }
+
+    body .tq-sesiones-titulo { font-size: 17px; }
+
+    body .tq-sesion {
+        min-height: 88px;
+        padding: 9px 10px;
+        gap: 3px 8px;
+    }
+
+    body .tq-sesion-fecha { font-size: 10.5px; }
+    body .tq-sesion-hora { font-size: 22px; }
+    body .tq-sesion-precio { font-size: 14px; }
+    body .tq-sesion-sala { font-size: 12px; }
+
+    body .tq-butaca-opcion {
+        min-height: 54px;
+        padding: 9px 12px;
+    }
+
+    body .tq-butaca-nombre { font-size: 15px; }
+    body .tq-butaca-precio { font-size: 13px; }
+
+    body .PreTicketInputs button {
+        width: 46px;
+        height: 46px;
+    }
+
+    body .cantidadTicket {
+        width: 52px;
+        height: 46px;
+        line-height: 42px;
+    }
+
+    body .tq-linea {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    body .precioTotalCarrito { padding: 18px; }
+    body .precioTotalCarrito p { font-size: 27px; }
+    body .comprarCarrito {
+        min-height: 58px;
+        font-size: 17px;
+    }
+}
+
+@media (max-width: 380px) {
+    body .carrito-sub {
+        display: none;
+    }
+
+    body .tq-sesiones-grid {
+        grid-template-columns: 1fr;
+    }
+
+    body .tq-butaca-opciones {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body .tq-sesion:hover {
+        transform: none;
+    }
+}
+
+/* ==========================================================================
+   CARRITO CENTRADO A LO GRANDE + BARRA GUARDADA
+   El panel puede tapar el contenido. Al guardarlo se queda como una barra
+   flotante centrada, siempre visible, con entradas y total.
+   ========================================================================== */
+
+/* El panel ya no empuja la página: se superpone al contenido. */
+body.carrito-abierto #eventos,
+body.carrito-abierto #sesiones,
+body.carrito-abierto #salas,
+body.carrito-abierto #informacion {
+    padding-right: 32px;
+}
+
+@media (max-width: 600px) {
+    body.carrito-abierto #eventos,
+    body.carrito-abierto #sesiones,
+    body.carrito-abierto #salas,
+    body.carrito-abierto #informacion {
+        padding-right: 16px;
+    }
+}
+
+/* Panel grande, centrado horizontalmente */
+body .carrito {
+    left: 0;
+    right: 0;
+    margin-left: auto;
+    margin-right: auto;
+    width: min(760px, calc(100vw - 32px));
+    max-width: none;
+    max-height: calc(100vh - var(--header-offset, 96px) - 32px);
+    background:
+        radial-gradient(120% 80% at 100% 0%, rgba(249, 115, 22, 0.13) 0%, rgba(249, 115, 22, 0) 55%),
+        linear-gradient(180deg, #0D1A2E 0%, #0A1424 100%);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-top: 3px solid var(--tq-orange);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow:
+        0 32px 80px rgba(2, 6, 16, 0.65),
+        0 8px 24px rgba(2, 6, 16, 0.45);
+}
+
+/* Cabecera */
+body .carrito-cabecera {
+    padding: 22px 26px;
+    background: linear-gradient(180deg, rgba(30, 41, 59, 0.92) 0%, rgba(14, 25, 43, 0.92) 100%);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+    gap: 18px;
+}
+
+body .carrito-cabecera h2 {
+    font-size: 32px;
+    letter-spacing: -0.03em;
+}
+
+body .carrito-sub {
+    margin-top: 6px;
+    color: #8FA3BB;
+    font-size: 12px;
+    letter-spacing: 0.16em;
+}
+
+/* Botones de la cabecera: ahora son botones de verdad */
+body .carrito-botones {
+    gap: 8px;
+}
+
+body .carrito-borrar.tq-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: auto;
+    height: auto;
+    min-height: 44px;
+    padding: 0 16px;
+    background: rgba(10, 20, 36, 0.85);
+    border: 1px solid #2E4057;
+    border-radius: 999px;
+    color: #D7E2F0;
+    font-family: var(--tq-display);
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    cursor: pointer;
+    transition:
+        background-color 0.18s var(--tq-ease),
+        border-color 0.18s var(--tq-ease),
+        color 0.18s var(--tq-ease),
+        transform 0.18s var(--tq-ease),
+        box-shadow 0.18s var(--tq-ease);
+}
+
+body .carrito-borrar.tq-btn:hover {
+    transform: translateY(-1px);
+}
+
+body .carrito-borrar.tq-btn:focus-visible {
+    outline: 3px solid var(--tq-amber);
+    outline-offset: 2px;
+}
+
+body .carrito-borrar.tq-btn.tq-btn-guardar {
+    background: var(--tq-orange);
+    border-color: var(--tq-orange);
+    color: #0F172A;
+    box-shadow: 0 6px 16px rgba(249, 115, 22, 0.22);
+}
+
+body .carrito-borrar.tq-btn.tq-btn-guardar:hover {
+    background: var(--tq-amber);
+    border-color: var(--tq-amber);
+    box-shadow: 0 8px 20px rgba(245, 179, 1, 0.25);
+}
+
+body .carrito-borrar.tq-btn.tq-btn-cerrar {
+    background: rgba(10, 20, 36, 0.7);
+}
+
+body .carrito-borrar.tq-btn.tq-btn-cerrar:hover {
+    background: rgba(248, 113, 113, 0.14);
+    border-color: #F87171;
+    color: #FCA5A5;
+}
+
+body .tq-btn-icono {
+    display: grid;
+    place-items: center;
+    font-size: 17px;
+    line-height: 1;
+}
+
+body .tq-btn-texto {
+    display: inline-block;
+    white-space: nowrap;
+}
+
+/* Contenido del carrito */
+body .carrito-lista {
+    padding: 22px 24px;
+    gap: 20px;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #3B516E transparent;
+}
+
+body .PreTicket {
+    padding: 20px;
+    background: linear-gradient(180deg, #101D31 0%, #0D1929 100%);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-left: 4px solid var(--tq-orange);
+    border-radius: 16px;
+    box-shadow: 0 10px 28px rgba(2, 6, 16, 0.22);
+}
+
+body .imgPreTicket {
+    border-radius: 10px;
+}
+
+body .PreTicketNombre {
+    font-size: 24px;
+    letter-spacing: -0.02em;
+}
+
+body .PreTicketSala {
+    font-size: 14px;
+}
+
+body .tq-sesiones {
+    margin-top: 20px;
+    padding-top: 18px;
+}
+
+body .tq-sesiones-titulo {
+    font-size: 20px;
+}
+
+body .tq-sesiones-grid {
+    gap: 10px;
+}
+
+body .tq-sesion {
+    padding: 12px 14px;
+    background: #0C1728;
+    border: 1px solid #2E4057;
+    border-radius: 14px;
+    min-height: 96px;
+}
+
+body .tq-sesion:hover {
+    background: #12213A;
+    border-color: var(--tq-orange);
+    box-shadow: 0 8px 18px rgba(2, 6, 16, 0.22);
+}
+
+body .tq-sesion.activa {
+    background: linear-gradient(180deg, rgba(249, 115, 22, 0.18) 0%, rgba(249, 115, 22, 0.05) 100%);
+    border-color: var(--tq-orange);
+    box-shadow:
+        inset 0 0 0 1px rgba(249, 115, 22, 0.45),
+        0 10px 24px rgba(2, 6, 16, 0.2);
+}
+
+body .tq-sesion.activa::after {
+    top: -8px;
+    right: -8px;
+    width: 23px;
+    height: 23px;
+    font-size: 13px;
+    box-shadow: 0 0 0 3px #0D1A2E;
+}
+
+body .tq-sesion-hora {
+    font-size: 25px;
+}
+
+body .tq-sesion-sala {
+    font-size: 13px;
+}
+
+body .tq-butaca {
+    margin-top: 20px;
+    padding-top: 18px;
+}
+
+body .tq-butaca-opcion {
+    padding: 12px 16px;
+    background: #0C1728;
+    border: 1px solid #2E4057;
+    border-radius: 12px;
+    min-height: 62px;
+}
+
+body .tq-butaca-opcion:hover {
+    background: #12213A;
+    border-color: var(--tq-orange);
+}
+
+body .tq-butaca-opcion.activa {
+    background: linear-gradient(180deg, rgba(249, 115, 22, 0.16) 0%, rgba(249, 115, 22, 0.04) 100%);
+    border-color: var(--tq-orange);
+    box-shadow: inset 0 0 0 1px rgba(249, 115, 22, 0.4);
+}
+
+body .PreTicketInputs {
+    margin-top: 20px;
+    padding-top: 18px;
+    gap: 12px;
+}
+
+body .PreTicketInputs button {
+    width: 46px;
+    height: 46px;
+    background: #0A1424;
+    border: 1px solid #2E4057;
+    border-radius: 12px;
+    color: #DCE6F2;
+    font-size: 21px;
+    cursor: pointer;
+    transition:
+        background-color 0.16s var(--tq-ease),
+        border-color 0.16s var(--tq-ease),
+        color 0.16s var(--tq-ease);
+}
+
+body .PreTicketInputs button:hover {
+    background: var(--tq-orange);
+    border-color: var(--tq-orange);
+    color: #0F172A;
+}
+
+body .cantidadTicket {
+    width: 56px;
+    height: 46px;
+    line-height: 42px;
+    background: #0A1424;
+    border: 1px solid #2E4057;
+    border-radius: 12px;
+    font-size: 18px;
+}
+
+body .tq-linea {
+    margin-top: 16px;
+}
+
+body .tq-quitar {
+    min-height: 42px;
+    padding: 10px 16px;
+    background: rgba(10, 20, 36, 0.55);
+    border: 1px solid #3B516E;
+    border-radius: 999px;
+    font-size: 12px;
+}
+
+body .tq-quitar:hover {
+    background: rgba(248, 113, 113, 0.12);
+    border-color: #F87171;
+    color: #FCA5A5;
+}
+
+/* Pie de pago */
+body .precioTotalCarrito {
+    padding: 22px 26px 26px;
+    background: linear-gradient(180deg, #0E192B 0%, #0B1526 100%);
+    border-top: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+body .tq-resumen-pago {
+    margin-bottom: 6px;
+    color: #9FB1C7;
+    font-size: 14px;
+}
+
+body .precioTotalCarrito p {
+    margin-bottom: 16px;
+    font-size: 34px;
+    letter-spacing: -0.03em;
+}
+
+body .comprarCarrito {
+    min-height: 62px;
+    padding: 14px 20px;
+    background: linear-gradient(135deg, #F97316 0%, #FB923C 100%);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 14px;
+    box-shadow: 0 12px 26px rgba(249, 115, 22, 0.26);
+    font-size: 17px;
+    letter-spacing: 0.06em;
+    transition:
+        transform 0.18s var(--tq-ease),
+        box-shadow 0.18s var(--tq-ease),
+        filter 0.18s var(--tq-ease);
+}
+
+body .comprarCarrito:hover {
+    background: linear-gradient(135deg, #FB923C 0%, #FBBF24 100%);
+    border-color: rgba(255, 255, 255, 0.2);
+    transform: translateY(-1px);
+    box-shadow: 0 16px 30px rgba(249, 115, 22, 0.32);
+}
+
+body .comprarCarrito:active {
+    transform: translateY(0);
+}
+
+body .tq-pago-nota {
+    margin-top: 12px;
+    color: #7F93AC;
+    font-size: 12.5px;
+}
+
+/* Resumen compacto: solo se ve cuando el carrito está guardado */
+body .tq-carrito-resumen {
+    display: none;
+    margin-top: 5px;
+    color: var(--tq-amber);
+    font-family: var(--tq-display);
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+}
+
+/* Barra guardada: abajo y centrada, siempre visible */
+body .carrito.minimizado {
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: 18px;
+    margin-left: auto;
+    margin-right: auto;
+    width: min(560px, calc(100vw - 36px));
+    max-width: none;
+    max-height: none;
+    border-top-width: 3px;
+    border-radius: 18px;
+    box-shadow:
+        0 24px 60px rgba(2, 6, 16, 0.65),
+        0 8px 24px rgba(2, 6, 16, 0.4);
+    animation: tq-dock-in 0.22s var(--tq-ease);
+}
+
+@keyframes tq-dock-in {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+body .carrito.minimizado .carrito-cabecera {
+    padding: 14px 18px;
+    background: linear-gradient(180deg, rgba(30, 41, 59, 0.96) 0%, rgba(14, 25, 43, 0.96) 100%);
+}
+
+body .carrito.minimizado .carrito-cabecera h2 {
+    font-size: 18px;
+}
+
+body .carrito.minimizado .carrito-cabecera h2::before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 8px;
+    background: var(--tq-amber);
+    border-radius: 50%;
+    box-shadow: 0 0 0 4px rgba(245, 179, 1, 0.12);
+    vertical-align: middle;
+}
+
+body .carrito.minimizado .carrito-sub {
+    display: none;
+}
+
+body .carrito.minimizado .tq-carrito-resumen {
+    display: inline-flex;
+    align-items: center;
+    margin-top: 4px;
+    padding: 4px 10px;
+    background: rgba(245, 179, 1, 0.1);
+    border: 1px solid rgba(245, 179, 1, 0.26);
+    border-radius: 999px;
+    font-size: 13px;
+}
+
+body .carrito.minimizado .carrito-borrar.tq-btn {
+    min-height: 40px;
+    padding: 0 13px;
+    font-size: 12px;
+    gap: 6px;
+}
+
+body .carrito.minimizado .tq-btn-guardar {
+    box-shadow: 0 6px 16px rgba(249, 115, 22, 0.28);
+}
+
+/* Tablet */
+@media (max-width: 700px) {
+    body .carrito {
+        left: 12px;
+        right: 12px;
+        width: auto;
+        max-width: none;
+        top: calc(var(--header-offset, 96px) + 10px);
+        max-height: calc(100vh - var(--header-offset, 96px) - 22px);
+        border-radius: 16px;
+    }
+
+    body .carrito-cabecera {
+        padding: 18px 20px;
+    }
+
+    body .carrito-cabecera h2 {
+        font-size: 28px;
+    }
+
+    body .carrito-lista {
+        padding: 18px;
+    }
+
+    body .PreTicket {
+        padding: 16px;
+    }
+
+    body .tq-sesiones-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Móvil */
+@media (max-width: 520px) {
+    body .carrito-cabecera {
+        padding: 16px 18px;
+        gap: 12px;
+    }
+
+    body .carrito-cabecera h2 {
+        font-size: 26px;
+    }
+
+    body .carrito:not(.minimizado) .tq-btn-texto {
+        display: none;
+    }
+
+    body .carrito:not(.minimizado) .carrito-borrar.tq-btn {
+        width: 44px;
+        min-height: 44px;
+        padding: 0;
+    }
+
+    body .carrito-lista {
+        padding: 14px;
+        gap: 16px;
+    }
+
+    body .PreTicket {
+        padding: 14px;
+    }
+
+    body .precioTotalCarrito {
+        padding: 18px;
+    }
+
+    body .precioTotalCarrito p {
+        font-size: 28px;
+    }
+
+    body .comprarCarrito {
+        min-height: 58px;
+        font-size: 16px;
+    }
+}
+
+@media (max-width: 480px) {
+    body .carrito.minimizado {
+        bottom: 12px;
+        width: min(560px, calc(100vw - 24px));
+        border-radius: 16px;
+    }
+
+    body .carrito.minimizado .carrito-cabecera {
+        padding: 12px 14px;
+    }
+}
+
+/* En pantallas muy estrechas, la barra guardada se queda en iconos */
+@media (max-width: 360px) {
+    body .carrito.minimizado .tq-btn-texto {
+        display: none;
+    }
+
+    body .carrito.minimizado .carrito-borrar.tq-btn {
+        width: 42px;
+        min-height: 42px;
+        padding: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body .carrito,
+    body .carrito.minimizado {
+        animation: none;
+    }
+
+    body .carrito-borrar.tq-btn,
+    body .comprarCarrito,
+    body .tq-sesion,
+    body .tq-butaca-opcion,
+    body .tq-quitar,
+    body .PreTicketInputs button {
+        transition: none;
+    }
+
+    body .carrito-borrar.tq-btn:hover,
+    body .comprarCarrito:hover,
+    body .tq-sesion:hover {
+        transform: none;
+    }
+}
+
+/* ==========================================================================
+   TAQUIK V3 · DISEÑO COMPLETO (portado de la maqueta aprobada)
+   Capa visual v2 + vistas v3. Todo el bloque va bajo body.taquik-v2.
+   ========================================================================== */
+
+/* ==========================================================================
+   TAQUIK · MAQUETA V2
+   Evolución del diseño actual: misma estructura, misma identidad, más
+   jerarquía, mejor tipografía y más detalle en cada pieza.
+   ========================================================================== */
+
+body.taquik-v2 {
+    --tq-navy: #0F172A;
+    --tq-deep: #08111F;
+    --tq-surface: #16233A;
+    --tq-surface-2: #111C30;
+    --tq-line: #2C3D56;
+    --tq-line-soft: rgba(148, 163, 184, 0.16);
+    --tq-orange: #F97316;
+    --tq-amber: #FBBF24;
+    --tq-blue: #1E3A8A;
+    --tq-text: #E6EDF7;
+    --tq-muted: #9FB0C7;
+    --tq-muted-2: #7F93AE;
+    --tq-display: "Archivo", "Arial Black", Arial, sans-serif;
+    --tq-body: "Manrope", "Segoe UI", system-ui, sans-serif;
+    --tq-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+    background-color: var(--tq-navy);
+    color: var(--tq-text);
+}
+
+/* Tipografía base: Manrope para interfaz, Archivo para titulares */
+body.taquik-v2,
+body.taquik-v2 * {
+    font-family: var(--tq-body);
+}
+
+body.taquik-v2 h1,
+body.taquik-v2 h2,
+body.taquik-v2 h3,
+body.taquik-v2 h4,
+body.taquik-v2 button,
+body.taquik-v2 .cartel,
+body.taquik-v2 .sesion,
+body.taquik-v2 .sala,
+body.taquik-v2 .ticket {
+    font-family: var(--tq-display);
+}
+
+body.taquik-v2 ::selection {
+    background: var(--tq-orange);
+    color: #0F172A;
+}
+
+body.taquik-v2 :focus-visible {
+    outline: 2px solid var(--tq-amber);
+    outline-offset: 3px;
+}
+
+body.taquik-v2 * {
+    scrollbar-width: thin;
+    scrollbar-color: #3B4D67 #0B1424;
+}
+
+body.taquik-v2 *::-webkit-scrollbar { width: 10px; height: 10px; }
+body.taquik-v2 *::-webkit-scrollbar-track { background: #0B1424; }
+body.taquik-v2 *::-webkit-scrollbar-thumb { background: #3B4D67; border: 2px solid #0B1424; }
+
+/* ==========================================================================
+   CABECERA
+   ========================================================================== */
+
+body.taquik-v2 .main-header {
+    background: rgba(15, 23, 42, 0.94);
+    -webkit-backdrop-filter: blur(18px) saturate(130%);
+    backdrop-filter: blur(18px) saturate(130%);
+    border-bottom: 2px solid var(--tq-orange);
+    padding: 15px clamp(18px, 3.2vw, 52px);
+    gap: clamp(12px, 2vw, 32px);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+body.taquik-v2 .main-header.scrolled {
+    top: 0;
+    width: 100%;
+    margin-top: 0;
+    padding: 8px clamp(18px, 3.2vw, 52px) !important;
+    background: rgba(9, 17, 31, 0.96);
+    border-bottom: 1px solid rgba(249, 115, 22, 0.55);
+    box-shadow: 0 14px 34px rgba(2, 6, 16, 0.4);
+}
+
+body.taquik-v2 .logo-container {
+    gap: 12px;
+    text-decoration: none;
+    color: inherit;
+}
+
+body.taquik-v2 .logo-container img {
+    height: 42px;
+    width: auto;
+    filter: drop-shadow(0 0 16px rgba(249, 115, 22, 0.2));
+    transition: height 0.3s var(--tq-ease);
+}
+
+body.taquik-v2 .scrolled .logo-container img { height: 34px; }
+
+body.taquik-v2 .logo-word {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+body.taquik-v2 .logo-word b {
+    font-family: var(--tq-display);
+    font-size: 25px;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -0.045em;
+    color: #FFFFFF;
+}
+
+body.taquik-v2 .logo-word i {
+    font-style: normal;
+    font-size: 7.5px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: #93A5BD;
+}
+
+body.taquik-v2 .scrolled .logo-word b { font-size: 20px; }
+body.taquik-v2 .scrolled .logo-word i { font-size: 6.5px; }
+
+body.taquik-v2 .nav-menu { gap: clamp(16px, 2.4vw, 36px); }
+
+body.taquik-v2 .nav-link {
+    position: relative;
+    padding: 6px 0;
+    border-bottom: 0;
+    color: #AFC0D6;
+    font-family: var(--tq-body);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+}
+
+body.taquik-v2 .nav-link::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 0;
+    height: 2px;
+    background: var(--tq-orange);
+    transition: width 0.25s var(--tq-ease);
+}
+
+body.taquik-v2 .nav-link:hover,
+body.taquik-v2 .nav-link[aria-current="true"] {
+    color: #FFFFFF;
+    border-bottom-color: transparent;
+}
+
+body.taquik-v2 .nav-link:hover::after,
+body.taquik-v2 .nav-link[aria-current="true"]::after { width: 100%; }
+
+body.taquik-v2 .main-header .btn-login,
+body.taquik-v2 .main-header .btn-tickets {
+    padding: 11px 22px;
+    border: 1px solid #3A4C66;
+    font-family: var(--tq-display);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+}
+
+body.taquik-v2 .main-header .btn-login {
+    background: var(--tq-blue);
+    border-color: #2C4FA8;
+    color: #FFFFFF;
+}
+
+body.taquik-v2 .main-header .btn-login:hover {
+    background: var(--tq-orange);
+    border-color: var(--tq-orange);
+    color: #0F172A;
+    transform: none;
+    box-shadow: none;
+}
+
+body.taquik-v2 .main-header .btn-tickets {
+    background: var(--tq-orange);
+    border-color: var(--tq-orange);
+    color: #0F172A;
+}
+
+body.taquik-v2 .main-header .btn-tickets:hover {
+    background: var(--tq-amber);
+    border-color: var(--tq-amber);
+    color: #0F172A;
+    transform: none;
+    box-shadow: none;
+}
+
+body.taquik-v2 #user-nombre {
+    background: var(--tq-surface);
+    border: 1px solid #3A4C66;
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+body.taquik-v2 #admin-pannel {
+    background: transparent;
+    border: 1px solid var(--tq-orange);
+    color: var(--tq-orange);
+    font-family: var(--tq-display);
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    padding: 9px 12px;
+}
+
+/* ==========================================================================
+   SECCIONES
+   ========================================================================== */
+
+body.taquik-v2 #eventos,
+body.taquik-v2 #sesiones,
+body.taquik-v2 #salas,
+body.taquik-v2 #informacion {
+    padding: 72px clamp(20px, 4vw, 56px) 100px;
+    border-top: 1px solid rgba(148, 163, 184, 0.07);
+    scroll-margin-top: calc(var(--header-offset, 96px) + 8px);
+}
+
+body.taquik-v2 #eventos { background: var(--tq-navy); padding-top: 64px; }
+body.taquik-v2 #sesiones { background: #0C1526; }
+body.taquik-v2 #salas { background: #0F1C31; }
+body.taquik-v2 #informacion { background: #0B1424; padding-bottom: 112px; }
+
+/* Con el carrito abierto, deja aire a la derecha en pantallas grandes */
+@media (min-width: 1001px) {
+    body.taquik-v2.carrito-abierto #eventos,
+    body.taquik-v2.carrito-abierto #sesiones,
+    body.taquik-v2.carrito-abierto #salas,
+    body.taquik-v2.carrito-abierto #informacion {
+        padding-right: 470px;
+    }
+}
+
+body.taquik-v2 .seccion-cabecera {
+    max-width: 820px;
+    margin: 0 auto clamp(36px, 5vw, 56px);
+    text-align: center;
+}
+
+body.taquik-v2 .seccion-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--tq-display);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--tq-amber);
+}
+
+body.taquik-v2 .seccion-kicker span {
+    display: inline-grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border: 1px solid rgba(251, 191, 36, 0.45);
+    background: rgba(251, 191, 36, 0.05);
+    font-size: 9px;
+    letter-spacing: 0;
+    color: var(--tq-amber);
+}
+
+body.taquik-v2 #e-titulo,
+body.taquik-v2 #se-titulo,
+body.taquik-v2 #s-titulo,
+body.taquik-v2 #i-titulo {
+    margin: 18px 0 16px;
+    font-family: var(--tq-display);
+    font-size: clamp(38px, 5.4vw, 66px);
+    font-weight: 900;
+    line-height: 0.94;
+    letter-spacing: -0.05em;
+    text-transform: uppercase;
+    color: #FFFFFF;
+}
+
+body.taquik-v2 #e-titulo::after,
+body.taquik-v2 #se-titulo::after,
+body.taquik-v2 #s-titulo::after,
+body.taquik-v2 #i-titulo::after { display: none; }
+
+body.taquik-v2 .seccion-sub {
+    max-width: 56ch;
+    margin: 0 auto;
+    font-size: 14.5px;
+    line-height: 1.65;
+    color: var(--tq-muted);
+}
+
+/* ==========================================================================
+   CARTELERA
+   ========================================================================== */
+
+body.taquik-v2 #cartelera {
+    max-width: 1320px;
+    margin: 0 auto;
+    grid-template-columns: repeat(auto-fit, 236px);
+    gap: 28px;
+    align-items: stretch;
+}
+
+body.taquik-v2 .cartel {
+    position: relative;
+    width: 236px;
+    overflow: hidden;
+    border: 1px solid var(--tq-line);
+    background: var(--tq-surface);
+    box-shadow: 6px 6px 0 rgba(3, 8, 18, 0.5);
+    text-align: left;
+    transition: transform 0.3s var(--tq-ease), box-shadow 0.3s var(--tq-ease), border-color 0.3s;
+}
+
+body.taquik-v2 .cartel img {
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+    display: block;
+    border: 0;
+    transition: transform 0.5s var(--tq-ease);
+}
+
+body.taquik-v2 .cartel::before {
+    content: attr(data-categoria);
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 2;
+    max-width: calc(100% - 24px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 5px 8px;
+    background: var(--tq-amber);
+    color: #0F172A;
+    font-family: var(--tq-display);
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+body.taquik-v2 .cartel > p {
+    min-height: 66px;
+    padding: 15px 16px 14px;
+    color: #FFFFFF;
+    font-family: var(--tq-display);
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+}
+
+body.taquik-v2 .cartel-duracion {
+    display: block;
+    margin-top: 6px;
+    color: #8FA2BB;
+    font-family: var(--tq-body);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+body.taquik-v2 .cartel::after {
+    content: "Ver ficha  →";
+    display: block;
+    padding: 11px 16px 12px;
+    border-top: 1px solid var(--tq-line-soft);
+    background: rgba(7, 15, 28, 0.35);
+    color: #AFC0D6;
+    font-family: var(--tq-display);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    transition: color 0.2s, background-color 0.2s;
+}
+
+body.taquik-v2 #cartelera:has(.cartel:hover) .cartel:not(:hover) {
+    filter: none;
+    transform: none;
+}
+
+body.taquik-v2 .cartel:hover {
+    border-color: var(--tq-orange);
+    box-shadow: 9px 9px 0 rgba(249, 115, 22, 0.9);
+    transform: translate(-3px, -3px);
+}
+
+body.taquik-v2 .cartel:hover img { transform: scale(1.04); }
+
+body.taquik-v2 .cartel:hover::after {
+    background: rgba(249, 115, 22, 0.08);
+    color: var(--tq-amber);
+}
+
+/* ==========================================================================
+   SESIONES
+   ========================================================================== */
+
+body.taquik-v2 .lista-sesiones {
+    width: min(100%, 1040px);
+    gap: 20px;
+}
+
+body.taquik-v2 .sesiones-dia {
+    background: #152137;
+    border: 1px solid #2A3A52;
+    border-left: 3px solid var(--tq-orange);
+    box-shadow: 6px 6px 0 rgba(3, 8, 18, 0.5);
+}
+
+body.taquik-v2 .sesiones-dia[data-hoy="true"] {
+    border-left-color: var(--tq-amber);
+    background: linear-gradient(180deg, #1A273F, #141F33);
+}
+
+body.taquik-v2 .sesiones-fecha { border-bottom: 0; }
+
+body.taquik-v2 .sesiones-toggle {
+    gap: 14px;
+    align-items: center;
+    padding: 19px 22px;
+}
+
+body.taquik-v2 .sesiones-dia-texto {
+    font-family: var(--tq-display);
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+    color: #F1F5FB;
+}
+
+body.taquik-v2 .sesiones-cantidad {
+    margin-left: auto;
+    padding: 4px 10px;
+    border: 1px solid rgba(251, 191, 36, 0.32);
+    background: rgba(251, 191, 36, 0.06);
+    color: var(--tq-amber);
+    font-family: var(--tq-display);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+body.taquik-v2 .sesiones-hoy {
+    padding: 4px 8px;
+    background: var(--tq-orange);
+    color: #0F172A;
+    font-family: var(--tq-display);
+    font-size: 8.5px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+body.taquik-v2 .sesiones-flecha {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 1px solid #3A4C66;
+    transform: none;
+    transition: border-color 0.2s, background-color 0.2s;
+}
+
+body.taquik-v2 .sesiones-flecha::before,
+body.taquik-v2 .sesiones-flecha::after {
+    content: "";
+    position: absolute;
+    width: 10px;
+    height: 1.5px;
+    background: var(--tq-amber);
+    transition: transform 0.25s var(--tq-ease);
+}
+
+body.taquik-v2 .sesiones-flecha::after { transform: rotate(90deg); }
+body.taquik-v2 .sesiones-dia:not(.plegado) .sesiones-flecha::after { transform: rotate(0deg); }
+body.taquik-v2 .sesiones-dia:not(.plegado) .sesiones-flecha { border-color: var(--tq-orange); }
+body.taquik-v2 .sesiones-dia:not(.plegado) .sesiones-toggle { background: rgba(249, 115, 22, 0.05); }
+
+body.taquik-v2 .sesiones-cuerpo { border-top: 1px solid #25344B; }
+
+body.taquik-v2 .sesiones-buscador {
+    padding: 13px 22px;
+    background: #101A2C;
+    border-bottom: 1px solid #25344B;
+}
+
+body.taquik-v2 .sesiones-buscar {
+    height: 40px;
+    padding: 0 12px 0 36px;
+    background-color: #0A1424;
+    background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%237F93AE'%20stroke-width='2'%3E%3Ccircle%20cx='11'%20cy='11'%20r='7'/%3E%3Cpath%20d='M20%2020l-3.5-3.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: 13px center;
+    background-size: 14px;
+    border: 1px solid #2E4057;
+    color: var(--tq-text);
+    font-size: 12.5px;
+}
+
+body.taquik-v2 .sesiones-buscar::placeholder { color: #6F819B; }
+
+body.taquik-v2 .sesiones-buscar:focus {
+    outline: none;
+    border-color: var(--tq-orange);
+    box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.15);
+}
+
+body.taquik-v2 .sesiones-sin-resultados {
+    padding-top: 12px;
+    font-size: 12px;
+    color: var(--tq-muted);
+}
+
+body.taquik-v2 .sesion {
+    grid-template-columns: 64px 76px minmax(0, 1fr) 34px;
+    gap: 18px;
+    padding: 16px 22px;
+    cursor: pointer;
+}
+
+body.taquik-v2 .sesion + .sesion { border-top: 1px solid #223149; }
+body.taquik-v2 .sesion:hover { background: rgba(249, 115, 22, 0.055); }
+
+body.taquik-v2 .sesion-img {
+    width: 64px;
+    border: 0;
+    background: #0A1424;
+}
+
+body.taquik-v2 .sesion-hora {
+    color: var(--tq-amber);
+    font-family: var(--tq-display);
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+}
+
+body.taquik-v2 .sesion-info { gap: 8px; }
+
+body.taquik-v2 .sesion-pelicula {
+    color: #FFFFFF;
+    font-family: var(--tq-display);
+    font-size: 16.5px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+body.taquik-v2 .sesion-sala {
+    padding: 3px 8px;
+    border: 1px solid #3A4C66;
+    color: #C6D3E3;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+}
+
+body.taquik-v2 .sesion-duracion { color: #8FA2BB; font-size: 10.5px; }
+body.taquik-v2 .sesion-aforo { max-width: 100%; }
+body.taquik-v2 .sesion-aforo-datos { gap: 4px 14px; font-size: 11px; }
+body.taquik-v2 .sesion-plazas.libres { color: #4ADE80; }
+body.taquik-v2 .sesion-plazas.reservadas { color: var(--tq-orange); }
+body.taquik-v2 .sesion-aforo-total { color: #7F93AE; font-size: 10.5px; }
+
+body.taquik-v2 .sesion-barra {
+    height: 4px;
+    margin-top: 6px;
+    background: #24344B;
+}
+
+body.taquik-v2 .sesion-barra > span { background: linear-gradient(90deg, var(--tq-orange), var(--tq-amber)); }
+
+body.taquik-v2 .sesion-cta {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid #3A4C66;
+    background: transparent;
+    color: #C6D3E3;
+    font-family: var(--tq-display);
+    font-size: 14px;
+    cursor: pointer;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+}
+
+body.taquik-v2 .sesion-cta:hover {
+    background: var(--tq-orange);
+    border-color: var(--tq-orange);
+    color: #0F172A;
+}
+
+body.taquik-v2 .sesiones-vacio {
+    padding: 48px 24px;
+    border: 1px dashed #34465F;
+    background: rgba(10, 20, 36, 0.4);
+    color: var(--tq-muted);
+    font-size: 13px;
+}
+
+/* ==========================================================================
+   SALAS
+   ========================================================================== */
+
+body.taquik-v2 .lista-salas {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 1320px;
+    margin: 0 auto;
+    gap: 24px;
+    counter-reset: sala;
+}
+
+body.taquik-v2 .sala {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 286px;
+    padding: 22px 22px 0;
+    background: var(--tq-surface);
+    border: 1px solid var(--tq-line);
+    border-top: 3px solid var(--tq-amber);
+    box-shadow: 6px 6px 0 rgba(3, 8, 18, 0.5);
+    transition: transform 0.25s var(--tq-ease), box-shadow 0.25s var(--tq-ease), border-color 0.25s;
+}
+
+body.taquik-v2 .sala::before {
+    counter-increment: sala;
+    content: "SALA " counter(sala, decimal-leading-zero);
+    position: absolute;
+    top: 23px;
+    right: 22px;
+    color: #627897;
+    font-family: var(--tq-display);
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+}
+
+body.taquik-v2 .sala h3 {
+    margin-bottom: 8px;
+    padding-right: 62px;
+    color: #FFFFFF;
+    font-family: var(--tq-display);
+    font-size: 21px;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+}
+
+body.taquik-v2 .sala p {
+    min-height: 60px;
+    margin-bottom: 16px;
+    color: var(--tq-muted);
+    font-size: 12.5px;
+    line-height: 1.6;
+}
+
+body.taquik-v2 .sala ul {
+    list-style: none;
+    margin-top: auto;
+    padding-top: 8px;
+    border-top: 1px solid #26364E;
+    color: inherit;
+    font-size: inherit;
+}
+
+body.taquik-v2 .sala li {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding: 8px 0;
+    color: #AFC0D6;
+    font-size: 12px;
+}
+
+body.taquik-v2 .sala li + li {
+    margin-top: 0;
+    border-top: 1px dashed #26364E;
+}
+
+body.taquik-v2 .sala-precio-tipo { font-weight: 500; }
+
+body.taquik-v2 .sala-precio-valor {
+    color: var(--tq-amber);
+    font-family: var(--tq-display);
+    font-size: 15px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+body.taquik-v2 .sala-pie {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 16px -22px 0;
+    padding: 11px 22px;
+    border-top: 1px solid #26364E;
+    background: rgba(7, 15, 28, 0.35);
+    color: var(--tq-muted-2);
+    font-family: var(--tq-display);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+body.taquik-v2 .sala:hover {
+    border-color: var(--tq-orange);
+    border-top-color: var(--tq-orange);
+    box-shadow: 9px 9px 0 rgba(249, 115, 22, 0.85);
+    transform: translate(-3px, -3px);
+}
+
+/* ==========================================================================
+   INFORMACIÓN
+   ========================================================================== */
+
+body.taquik-v2 .info-contenido {
+    display: grid;
+    grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+    max-width: 1120px;
+    margin: 0 auto;
+}
+
+body.taquik-v2 .info-contacto {
+    position: sticky;
+    top: calc(var(--header-offset, 96px) + 24px);
+    padding: 28px;
+    background: linear-gradient(160deg, #17253D, #101A2C);
+    border: 1px solid var(--tq-line);
+    border-top: 3px solid var(--tq-orange);
+    box-shadow: 8px 8px 0 rgba(3, 8, 18, 0.5);
+}
+
+body.taquik-v2 .info-kicker {
+    margin-bottom: 10px;
+    color: var(--tq-amber);
+    font-family: var(--tq-display);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+}
+
+body.taquik-v2 .info-contacto h3 {
+    margin-bottom: 10px;
+    color: #FFFFFF;
+    font-family: var(--tq-display);
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+}
+
+body.taquik-v2 .info-texto {
+    margin-bottom: 22px;
+    color: var(--tq-muted);
+    font-size: 12.5px;
+    line-height: 1.65;
+}
+
+body.taquik-v2 .contacto-datos {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid #26364E;
+}
+
+body.taquik-v2 .contacto-enlace {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding: 13px 0;
+    border-bottom: 1px solid #26364E;
+    text-decoration: none;
+}
+
+body.taquik-v2 .contacto-enlace span {
+    color: var(--tq-muted-2);
+    font-family: var(--tq-display);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+body.taquik-v2 .contacto-enlace strong {
+    color: #FFFFFF;
+    font-size: 13px;
+    font-weight: 700;
+    transition: color 0.2s;
+}
+
+body.taquik-v2 .contacto-enlace:hover strong { color: var(--tq-amber); }
+
+body.taquik-v2 .info-nota {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid #26364E;
+    color: var(--tq-muted-2);
+    font-size: 10.5px;
+    line-height: 1.5;
+}
+
+body.taquik-v2 .info-faq {
+    padding: 4px 26px 8px;
+    background: #121E32;
+    border: 1px solid var(--tq-line);
+    box-shadow: 6px 6px 0 rgba(3, 8, 18, 0.35);
+    counter-reset: faq;
+}
+
+body.taquik-v2 .info-faq h3 {
+    padding: 21px 0 10px;
+    color: #FFFFFF;
+    font-family: var(--tq-display);
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+body.taquik-v2 .info-bloque details {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-top: 1px solid #26364E;
+}
+
+body.taquik-v2 .info-bloque details[open] {
+    border-left: 0;
+    background: rgba(249, 115, 22, 0.025);
+}
+
+body.taquik-v2 .info-bloque summary {
+    position: relative;
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    padding: 16px 40px 16px 0;
+    color: #DCE6F2;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.45;
+    list-style: none;
+    cursor: pointer;
+}
+
+body.taquik-v2 .info-bloque summary::-webkit-details-marker { display: none; }
+
+body.taquik-v2 .info-bloque summary::before {
+    counter-increment: faq;
+    content: counter(faq, decimal-leading-zero);
+    flex: 0 0 auto;
+    color: var(--tq-orange);
+    font-family: var(--tq-display);
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    transform: translateY(-2px);
+}
+
+body.taquik-v2 .info-bloque summary::after {
+    content: "+";
+    position: absolute;
+    top: 50%;
+    right: 4px;
+    transform: translateY(-50%);
+    color: var(--tq-amber);
+    font-family: var(--tq-display);
+    font-size: 18px;
+    font-weight: 500;
+    line-height: 1;
+}
+
+body.taquik-v2 .info-bloque details[open] summary::after { content: "−"; }
+body.taquik-v2 .info-bloque summary:hover { color: #FFFFFF; }
+
+body.taquik-v2 .info-bloque details p {
+    margin: 0;
+    padding: 0 40px 18px 27px;
+    color: var(--tq-muted);
+    font-size: 12.5px;
+    line-height: 1.7;
+}
+
+/* ==========================================================================
+   PIE
+   ========================================================================== */
+
+body.taquik-v2 .site-footer {
+    padding: 64px clamp(20px, 4vw, 56px) 0;
+    background: var(--tq-deep);
+    border-top: 2px solid var(--tq-orange);
+}
+
+body.taquik-v2 .footer-grid {
+    display: grid;
+    grid-template-columns: 1.5fr 0.8fr 0.8fr 1fr;
+    gap: clamp(28px, 4vw, 64px);
+    max-width: 1320px;
+    margin: 0 auto;
+    padding-bottom: 52px;
+}
+
+body.taquik-v2 .footer-logo {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    text-decoration: none;
+}
+
+body.taquik-v2 .footer-logo img { height: 34px; width: auto; }
+
+body.taquik-v2 .footer-logo span {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+body.taquik-v2 .footer-logo b {
+    color: #FFFFFF;
+    font-family: var(--tq-display);
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: -0.045em;
+}
+
+body.taquik-v2 .footer-logo i {
+    color: #93A5BD;
+    font-style: normal;
+    font-size: 6.5px;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+}
+
+body.taquik-v2 .footer-brand p {
+    max-width: 34ch;
+    margin-top: 18px;
+    color: #8FA2BB;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+body.taquik-v2 .footer-col h4 {
+    margin-bottom: 16px;
+    color: var(--tq-amber);
+    font-family: var(--tq-display);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+body.taquik-v2 .footer-col a,
+body.taquik-v2 .footer-col span {
+    display: block;
+    width: fit-content;
+    margin-bottom: 10px;
+    color: #C6D3E3;
+    font-size: 12px;
+    text-decoration: none;
+    transition: color 0.2s;
+}
+
+body.taquik-v2 .footer-col a:hover { color: var(--tq-amber); }
+body.taquik-v2 .footer-contacto span { color: var(--tq-muted-2); font-size: 10.5px; }
+
+body.taquik-v2 .footer-bottom-bar {
+    display: flex;
+    justify-content: space-between;
+    gap: 18px;
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 20px 0;
+    border-top: 1px solid #1C2A40;
+    color: #6F819B;
+    font-size: 10.5px;
+}
+
+/* ==========================================================================
+   VENTANAS
+   ========================================================================== */
+
+body.taquik-v2 .modal {
+    z-index: 70;
+    background: rgba(3, 8, 17, 0.82);
+    -webkit-backdrop-filter: blur(7px);
+    backdrop-filter: blur(7px);
+}
+
+body.taquik-v2 .modal-caja {
+    max-width: 440px;
+    padding: 32px;
+    background: var(--tq-surface-2);
+    border: 1px solid #2E4057;
+    border-top: 3px solid var(--tq-orange);
+    box-shadow: 9px 9px 0 rgba(249, 115, 22, 0.9);
+    animation: tq-pop 0.28s var(--tq-ease);
+}
+
+/* El panel de administración necesita ancho para sus tres columnas */
+body.taquik-v2 .modal-caja.modal-admin-ancho {
+    width: 96%;
+    max-width: 1180px;
+}
+
+@keyframes tq-pop {
+    from { opacity: 0; transform: translateY(14px) scale(0.985); }
+    to   { opacity: 1; transform: none; }
+}
+
+body.taquik-v2 .modal-cerrar {
+    top: 10px;
+    right: 10px;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid #2E4057;
+    background: #0C1626;
+    color: #AFC0D6;
+    font-size: 20px;
+    line-height: 1;
+}
+
+body.taquik-v2 .modal-cerrar:hover {
+    background: var(--tq-orange);
+    border-color: var(--tq-orange);
+    color: #0F172A;
+}
+
+body.taquik-v2 .modal-logo {
+    height: 34px;
+    width: auto;
+    margin: 0 auto 12px;
+}
+
+body.taquik-v2 .modal-caja h2 {
+    color: #FFFFFF;
+    font-family: var(--tq-display);
+    font-size: 25px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+}
+
+body.taquik-v2 .modal-sub {
+    margin: 8px 0 22px;
+    color: var(--tq-muted);
+    font-size: 12px;
+    line-height: 1.5;
+    text-align: center;
+}
+
+/* Formularios de acceso */
+
+body.taquik-v2 .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    margin-bottom: 22px;
+    padding: 4px;
+    background: #0A1424;
+    border: 1px solid #2A3A52;
+}
+
+body.taquik-v2 .tab {
+    padding: 10px 8px;
+    border: 0;
+    background: transparent;
+    color: #8FA2BB;
+    font-family: var(--tq-display);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+body.taquik-v2 .tab:hover { color: #FFFFFF; }
+body.taquik-v2 .tab.activa { background: var(--tq-orange); color: #0F172A; border: 0; }
+body.taquik-v2 .tab.activa:hover { color: #0F172A; }
+
+body.taquik-v2 .form-auth { gap: 7px; }
+
+body.taquik-v2 .form-auth label {
+    margin-top: 10px;
+    color: #8FA2BB;
+    font-family: var(--tq-display);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+body.taquik-v2 .form-auth input {
+    height: 46px;
+    padding: 12px 14px;
+    background: #0A1424;
+    border: 1px solid #2E4057;
+    color: #FFFFFF;
+    font-size: 13.5px;
+}
+
+body.taquik-v2 .form-auth input::placeholder { color: #61748E; }
+
+body.taquik-v2 .form-auth input:focus {
+    outline: none;
+    border-color: var(--tq-orange);
+    box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.16);
+}
+
+body.taquik-v2 .campo-passwd input { padding-right: 58px; }
+
+body.taquik-v2 .btn-ver {
+    right: 12px;
+    color: var(--tq-amber);
+    font-family: var(--tq-display);
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+body.taquik-v2 .btn-ver:hover { color: var(--tq-orange); }
+
+body.taquik-v2 .mensaje:not(:empty) {
+    margin: 10px 0 2px;
+    padding: 10px 12px;
+    border: 1px solid rgba(248, 113, 113, 0.35);
+    background: rgba(127, 29, 29, 0.22);
+    color: #FCA5A5;
+    font-size: 11.5px;
+    line-height: 1.4;
+}
+
+body.taquik-v2 .btn-login.btn-ancho {
+    width: 100%;
+    margin-top: 12px;
+    padding: 13px 18px;
+    background: var(--tq-orange);
+    border: 1px solid var(--tq-orange);
+    color: #0F172A;
+    font-family: var(--tq-display);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+body.taquik-v2 .btn-login.btn-ancho:hover {
+    background: var(--tq-amber);
+    border-color: var(--tq-amber);
+    color: #0F172A;
+    box-shadow: none;
+    transform: none;
+}
+
+/* ==========================================================================
+   DETALLE DE EVENTO
+   ========================================================================== */
+
+body.taquik-v2 .modal-evento {
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 0;
+    max-width: 900px;
+    padding: 0;
+    overflow: hidden;
+}
+
+body.taquik-v2 .evento-img {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    aspect-ratio: auto;
+    object-fit: cover;
+    align-self: stretch;
+    flex: none;
+    border: 0;
+}
+
+body.taquik-v2 .evento-info {
+    gap: 14px;
+    padding: 38px 38px 34px;
+}
+
+body.taquik-v2 .modal-caja .evento-info h2 {
+    padding: 0 28px 0 0;
+    color: #FFFFFF;
+    font-family: var(--tq-display);
+    font-size: clamp(28px, 3.2vw, 42px);
+    font-weight: 900;
+    line-height: 0.96;
+    letter-spacing: -0.045em;
+    text-transform: uppercase;
+}
+
+body.taquik-v2 .evento-meta { gap: 10px; }
+
+body.taquik-v2 .evento-categoria {
+    padding: 5px 9px;
+    background: var(--tq-amber);
+    color: #0F172A;
+    font-family: var(--tq-display);
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+body.taquik-v2 .evento-duracion {
+    padding-left: 10px;
+    border-left: 1px solid #3A4C66;
+    color: #AFC0D6;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+body.taquik-v2 .evento-duracion:not(:empty)::before { content: none; }
+
+body.taquik-v2 .evento-resumen {
+    color: #AFC0D6;
+    font-size: 13.5px;
+    line-height: 1.75;
+}
+
+body.taquik-v2 .evento-nota {
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px solid #26364E;
+    color: var(--tq-muted-2);
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+body.taquik-v2 .btn-comprar {
+    margin: 0;
+    padding: 12px 22px;
+    background: var(--tq-orange);
+    border: 1px solid var(--tq-orange);
+    color: #0F172A;
+    font-family: var(--tq-display);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+body.taquik-v2 .btn-comprar:hover {
+    background: var(--tq-amber);
+    border-color: var(--tq-amber);
+    color: #0F172A;
+}
+
+body.taquik-v2 .evento-info .btn-comprar { width: 100%; }
+
+/* ==========================================================================
+   BUTACAS
+   ========================================================================== */
+
+body.taquik-v2 #modal-butacas .butacas {
+    max-width: 920px;
+    padding: 30px 34px 34px;
+    text-align: center;
+}
+
+body.taquik-v2 #textoButaca {
+    margin: 0 0 24px;
+    padding: 0 32px;
+    color: #FFFFFF;
+    font-family: var(--tq-display);
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+}
+
+body.taquik-v2 .pantalla {
+    width: 74%;
+    margin: 0 auto 18px;
+    padding: 9px 0;
+    background: linear-gradient(180deg, #F8FAFC, #94A3B8);
+    border-bottom: 3px solid var(--tq-orange);
+    box-shadow: 0 26px 44px -18px rgba(249, 115, 22, 0.55);
+    transform: perspective(520px) rotateX(-16deg);
+}
+
+body.taquik-v2 .pantalla h1 {
+    color: #0F172A;
+    font-family: var(--tq-display);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.62em;
+    text-indent: 0.62em;
+}
+
+body.taquik-v2 .leyenda-butacas {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin: 0 0 24px;
+    color: #8FA2BB;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+}
+
+body.taquik-v2 .leyenda-butacas span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+body.taquik-v2 .muestra {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    background: #CBD5E1;
+    border: 1px solid #475569;
+}
+
+body.taquik-v2 .muestra.seleccionada { background: var(--tq-orange); border-color: var(--tq-amber); }
+body.taquik-v2 .muestra.ocupada { background: #7F1D1D; border-color: #B91C1C; }
+
+body.taquik-v2 .lista_butacas {
+    counter-reset: fila;
+    gap: 3px;
+}
+
+body.taquik-v2 .butaca_linea {
+    counter-increment: fila;
+    position: relative;
+    gap: 4px;
+}
+
+body.taquik-v2 .butaca_linea::before {
+    content: counter(fila);
+    position: absolute;
+    left: -26px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 16px;
+    color: #5F7595;
+    font-family: var(--tq-display);
+    font-size: 8px;
+    font-weight: 700;
+    text-align: right;
+}
+
+body.taquik-v2 .butaca_linea svg {
+    width: clamp(16px, 4vw, 26px);
+    height: clamp(16px, 4vw, 26px);
+}
+
+body.taquik-v2 .butaca_linea svg rect:nth-child(1) { fill: #CBD5E1; stroke: #475569; }
+body.taquik-v2 .butaca_linea svg rect:nth-child(2) { fill: #E2E8F0; }
+body.taquik-v2 .butaca_linea svg rect:nth-child(3) { fill: #94A3B8; stroke: #475569; }
+body.taquik-v2 .butaca_linea svg rect:nth-child(4),
+body.taquik-v2 .butaca_linea svg rect:nth-child(5) { fill: #64748B; stroke: #334155; }
+
+body.taquik-v2 .butaca_linea svg:not([data-nodisponible]):not([data-seleccionada]):hover rect:nth-child(1) { fill: #FBBF24; }
+body.taquik-v2 .butaca_linea svg:not([data-nodisponible]):not([data-seleccionada]):hover rect:nth-child(2) { fill: #FDE68A; }
+body.taquik-v2 .butaca_linea svg:not([data-nodisponible]):not([data-seleccionada]):hover rect:nth-child(3) { fill: #F59E0B; }
+
+body.taquik-v2 .butaca_linea svg[data-seleccionada] rect:nth-child(1) { fill: #F97316; stroke: #FBBF24; }
+body.taquik-v2 .butaca_linea svg[data-seleccionada] rect:nth-child(2) { fill: #FBBF24; }
+body.taquik-v2 .butaca_linea svg[data-seleccionada] rect:nth-child(3) { fill: #EA580C; stroke: #FBBF24; }
+body.taquik-v2 .butaca_linea svg[data-seleccionada] rect:nth-child(4),
+body.taquik-v2 .butaca_linea svg[data-seleccionada] rect:nth-child(5) { fill: #C2410C; stroke: #9A3412; }
+
+body.taquik-v2 .butaca_linea svg[data-nodisponible] rect:nth-child(1) { fill: #7F1D1D; stroke: #450A0A; }
+body.taquik-v2 .butaca_linea svg[data-nodisponible] rect:nth-child(2) { fill: #991B1B; }
+body.taquik-v2 .butaca_linea svg[data-nodisponible] rect:nth-child(3) { fill: #7F1D1D; stroke: #450A0A; }
+body.taquik-v2 .butaca_linea svg[data-nodisponible] rect:nth-child(4),
+body.taquik-v2 .butaca_linea svg[data-nodisponible] rect:nth-child(5) { fill: #5F1414; stroke: #450A0A; }
+
+body.taquik-v2 .butacas-pie {
+    display: flex;
+    justify-content: center;
+    margin-top: 24px;
+}
+
+body.taquik-v2 .butacas-pie .btn-comprar { padding: 12px 28px; }
+
+/* ==========================================================================
+   TICKETS
+   ========================================================================== */
+
+body.taquik-v2 .tickets {
+    max-width: 900px;
+    padding: 30px 30px 32px;
+}
+
+body.taquik-v2 .tickets > h1 {
+    color: #FFFFFF;
+    font-family: var(--tq-display);
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+}
+
+body.taquik-v2 .tickets-sub {
+    margin: 8px 0 0;
+    text-align: left;
+}
+
+body.taquik-v2 #lista-tickets {
+    margin-top: 22px;
+    gap: 14px;
+}
+
+body.taquik-v2 #lista-tickets > p {
+    padding: 32px 20px;
+    border: 1px dashed #34465F;
+    color: var(--tq-muted);
+    font-size: 13px;
+    text-align: center;
+}
+
+body.taquik-v2 .ticket {
+    grid-template-columns: 88px minmax(0, 1fr) auto auto;
+    grid-template-rows: repeat(3, auto);
+    background: var(--tq-surface);
+    border: 1px solid var(--tq-line);
+    border-left: 4px solid var(--tq-amber);
+    box-shadow: 5px 5px 0 rgba(3, 8, 18, 0.5);
+}
+
+body.taquik-v2 .ticket:hover {
+    transform: translate(-2px, -2px);
+    border-color: var(--tq-orange);
+    box-shadow: 7px 7px 0 rgba(3, 8, 18, 0.55);
+}
+
+body.taquik-v2 .img-ticket {
+    grid-row: 1 / 4;
+    border: 0;
+}
+
+body.taquik-v2 .ticket > span {
+    grid-row: 1 / 4;
+    padding: 16px 18px;
+}
+
+body.taquik-v2 .ticket > span h1 {
+    color: #FFFFFF;
+    font-family: var(--tq-display);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+body.taquik-v2 .ticket > span h2 {
+    margin-top: 3px;
+    color: var(--tq-amber);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+body.taquik-v2 .ticket > p {
+    grid-column: 3;
+    align-items: center;
+    padding: 4px 18px;
+    border-left: 1px dashed #3A4C66;
+    color: #AFC0D6;
+    font-size: 11.5px;
+    white-space: nowrap;
+}
+
+body.taquik-v2 .ticket > p:nth-of-type(1) { grid-row: 1; align-items: flex-end; padding-bottom: 2px; color: #FFFFFF; font-weight: 600; }
+body.taquik-v2 .ticket > p:nth-of-type(2) { grid-row: 2; }
+body.taquik-v2 .ticket > p:nth-of-type(3) { grid-row: 3; align-items: flex-start; padding-top: 2px; }
+
+body.taquik-v2 .ticket > button {
+    grid-column: 4;
+    grid-row: 1 / 4;
+    margin: 0 16px;
+    padding: 9px 14px;
+    background: transparent;
+    border: 1px solid #4A3842;
+    color: #E1A5A5;
+    font-family: var(--tq-display);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+body.taquik-v2 .ticket > button:hover {
+    background: #7F1D1D;
+    border-color: #B91C1C;
+    color: #FFFFFF;
+}
+
+/* ==========================================================================
+   CARRITO
+   ========================================================================== */
+
+body.taquik-v2 .carrito {
+    top: calc(var(--header-offset, 96px) + 14px);
+    right: 18px;
+    width: 420px;
+    max-height: calc(100vh - var(--header-offset, 96px) - 34px);
+    z-index: 60;
+    background: #0E192B;
+    border: 1px solid #2E4057;
+    border-top: 3px solid var(--tq-orange);
+    box-shadow: -16px 18px 44px rgba(2, 6, 16, 0.5);
+    animation: tq-slide-in 0.28s var(--tq-ease);
+}
+
+@keyframes tq-slide-in {
+    from { opacity: 0; transform: translateX(18px); }
+    to   { opacity: 1; transform: none; }
+}
+
+body.taquik-v2 .carrito-cabecera {
+    padding: 15px 18px;
+    background: var(--tq-surface-2);
+    border-bottom: 1px solid #2A3A52;
+}
+
+body.taquik-v2 .carrito-cabecera h2 {
+    color: #FFFFFF;
+    font-family: var(--tq-display);
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+body.taquik-v2 .carrito-sub {
+    display: block;
+    margin-top: 4px;
+    color: var(--tq-muted-2);
+    font-family: var(--tq-display);
+    font-size: 8.5px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+body.taquik-v2 .carrito-borrar {
+    display: grid;
+    place-items: center;
+    width: 29px;
+    height: 29px;
+    padding: 0;
+    background: #0A1424;
+    border: 1px solid #2E4057;
+    color: #AFC0D6;
+    font-size: 17px;
+    line-height: 1;
+}
+
+body.taquik-v2 .carrito-borrar:hover {
+    background: var(--tq-orange);
+    border-color: var(--tq-orange);
+    color: #0F172A;
+}
+
+body.taquik-v2 .carrito-lista { padding: 14px; gap: 12px; }
+
+body.taquik-v2 .PreTicket {
+    padding: 12px;
+    background: var(--tq-surface);
+    border: 1px solid var(--tq-line);
+    border-left: 3px solid var(--tq-amber);
+}
+
+body.taquik-v2 .PreTicket:hover {
+    border-color: var(--tq-orange);
+    box-shadow: 4px 4px 0 rgba(3, 8, 18, 0.5);
+}
+
+body.taquik-v2 .Object {
+    grid-template-columns: 70px minmax(0, 1fr);
+    gap: 8px 12px;
+}
+
+body.taquik-v2 .imgPreTicket {
+    width: 70px;
+    height: 105px;
+    border: 0;
+}
+
+body.taquik-v2 .PreTicketNombre {
+    color: #FFFFFF;
+    font-family: var(--tq-display);
+    font-size: 14.5px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+}
+
+body.taquik-v2 .PreTicketSala {
+    margin-top: 3px;
+    color: var(--tq-amber);
+    font-size: 9.5px;
+    font-weight: 700;
+    line-height: 1.4;
+    letter-spacing: 0.04em;
+}
+
+body.taquik-v2 .campoSeleccion { gap: 8px; }
+
+body.taquik-v2 .campoSeleccion label {
+    flex: 0 0 34px;
+    color: var(--tq-muted-2);
+    font-size: 8px;
+    letter-spacing: 0.1em;
+}
+
+body.taquik-v2 .selectSesion,
+body.taquik-v2 .tipoButaca {
+    height: 30px;
+    padding: 0 6px;
+    background: #0A1424;
+    border: 1px solid #2E4057;
+    color: #DCE6F2;
+    font-size: 10.5px;
+}
+
+body.taquik-v2 .PreTicketInputs button {
+    width: 31px;
+    height: 31px;
+    background: #0A1424;
+    border: 1px solid #2E4057;
+    color: var(--tq-amber);
+    font-size: 15px;
+}
+
+body.taquik-v2 .PreTicketInputs button:hover {
+    border-color: var(--tq-orange);
+    color: var(--tq-orange);
+}
+
+body.taquik-v2 .cantidadTicket {
+    width: 42px;
+    height: 31px;
+    line-height: 31px;
+    border-color: #2E4057;
+    font-family: var(--tq-display);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+body.taquik-v2 .tipoButaca { margin-left: 7px; font-size: 10px; }
+
+body.taquik-v2 .precioTotalCarrito {
+    padding: 15px 18px 17px;
+    background: var(--tq-surface-2);
+    border-top: 1px solid #2A3A52;
+}
+
+body.taquik-v2 .precioTotalCarrito p {
+    margin-bottom: 10px;
+    color: #FFFFFF;
+    font-family: var(--tq-display);
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+body.taquik-v2 .comprarCarrito {
+    padding: 13px 16px;
+    background: var(--tq-orange);
+    border: 1px solid var(--tq-orange);
+    color: #0F172A;
+    font-family: var(--tq-display);
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+body.taquik-v2 .comprarCarrito:hover {
+    background: var(--tq-amber);
+    border-color: var(--tq-amber);
+}
+
+/* ==========================================================================
+   ADMINISTRACIÓN
+   ========================================================================== */
+
+body.taquik-v2 .menu-admin {
+    background: #101B2E;
+    border: 1px solid var(--tq-line);
+    box-shadow: 5px 5px 0 rgba(3, 8, 18, 0.45);
+}
+
+body.taquik-v2 .menu-admin + .menu-admin { margin-top: 14px; }
+body.taquik-v2 .menu-admin:hover { border-color: #3A4C66; }
+
+body.taquik-v2 .menu-admin[open] {
+    border-left: 3px solid var(--tq-orange);
+}
+
+body.taquik-v2 .menu-admin > summary {
+    padding: 14px 18px;
+    color: #FFFFFF;
+    font-family: var(--tq-display);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+body.taquik-v2 .menu-admin > summary::before {
+    width: 8px;
+    height: 8px;
+    background: var(--tq-amber);
+    box-shadow: 2px 2px 0 var(--tq-orange);
+}
+
+body.taquik-v2 .menu-admin > summary::after {
+    color: var(--tq-amber);
+    font-family: var(--tq-display);
+    font-size: 20px;
+}
+
+body.taquik-v2 .menu-admin > summary:hover {
+    color: var(--tq-amber);
+    background: rgba(249, 115, 22, 0.05);
+}
+
+body.taquik-v2 .menu-admin[open] > summary {
+    color: var(--tq-orange);
+    border-bottom: 1px solid #26364E;
+}
+
+body.taquik-v2 .menu-admin[open] > summary::after { color: var(--tq-orange); }
+
+body.taquik-v2 .menu-admin-grid { gap: 16px; padding: 16px; }
+
+body.taquik-v2 .menu-admin-card {
+    padding: 16px;
+    background: var(--tq-surface);
+    border: 1px solid var(--tq-line);
+    border-top: 3px solid var(--tq-amber);
+    box-shadow: 4px 4px 0 rgba(3, 8, 18, 0.45);
+}
+
+body.taquik-v2 .menu-admin:nth-of-type(2) .menu-admin-card { border-top-color: var(--tq-blue); }
+
+body.taquik-v2 .menu-admin-card h3 {
+    gap: 7px;
+    padding-bottom: 9px;
+    color: #FFFFFF;
+    font-family: var(--tq-display);
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    border-bottom: 1px dashed #3A4C66;
+}
+
+body.taquik-v2 .menu-admin-card h3::before {
+    width: 7px;
+    height: 7px;
+    background: var(--tq-orange);
+}
+
+body.taquik-v2 .menu-admin-card input,
+body.taquik-v2 .menu-admin-card select,
+body.taquik-v2 .menu-admin-card textarea {
+    background: #0A1424;
+    border: 1px solid #2E4057;
+    color: #FFFFFF;
+    font-size: 12.5px;
+}
+
+body.taquik-v2 .menu-admin-card input::placeholder,
+body.taquik-v2 .menu-admin-card textarea::placeholder { color: #61748E; }
+
+body.taquik-v2 .menu-admin-card input:focus,
+body.taquik-v2 .menu-admin-card select:focus,
+body.taquik-v2 .menu-admin-card textarea:focus {
+    border-color: var(--tq-orange);
+    box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.16);
+}
+
+body.taquik-v2 .menu-admin-card button {
+    padding: 10px;
+    background: var(--tq-orange);
+    border: 1px solid var(--tq-orange);
+    color: #0F172A;
+    font-family: var(--tq-display);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+}
+
+body.taquik-v2 .menu-admin-card button:hover {
+    background: var(--tq-amber);
+    border-color: var(--tq-amber);
+    box-shadow: none;
+    transform: none;
+}
+
+/* ==========================================================================
+   RESPONSIVE
+   ========================================================================== */
+
+@media (max-width: 1100px) {
+    body.taquik-v2 .main-header {
+        padding: 10px clamp(14px, 2.5vw, 22px);
+        row-gap: 6px;
+    }
+
+    body.taquik-v2 .nav-menu { gap: 20px; }
+    body.taquik-v2 .nav-link { font-size: 12.5px; }
+}
+
+@media (max-width: 900px) {
+    body.taquik-v2 .info-contenido {
+        grid-template-columns: 1fr;
+        max-width: 720px;
+    }
+
+    body.taquik-v2 .info-contacto { position: static; }
+
+    body.taquik-v2 .footer-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 32px 24px;
+    }
+
+    body.taquik-v2 .footer-brand { grid-column: 1 / -1; }
+}
+
+@media (max-width: 760px) {
+    body.taquik-v2 .modal-evento {
+        grid-template-columns: 1fr;
+        max-width: 470px;
+    }
+
+    body.taquik-v2 .evento-img {
+        height: 290px;
+        width: 100%;
+    }
+
+    body.taquik-v2 .evento-info { padding: 24px 22px 22px; }
+    body.taquik-v2 #textoButaca { font-size: 20px; }
+    body.taquik-v2 .pantalla { width: 82%; }
+}
+
+@media (max-width: 700px) {
+    body.taquik-v2 #eventos,
+    body.taquik-v2 #sesiones,
+    body.taquik-v2 #salas,
+    body.taquik-v2 #informacion {
+        padding: 56px 16px 72px;
+    }
+
+    body.taquik-v2 #eventos { padding-top: 48px; }
+    body.taquik-v2 #informacion { padding-bottom: 80px; }
+
+    body.taquik-v2 .seccion-cabecera { margin-bottom: 34px; }
+
+    body.taquik-v2 #e-titulo,
+    body.taquik-v2 #se-titulo,
+    body.taquik-v2 #s-titulo,
+    body.taquik-v2 #i-titulo {
+        margin: 14px 0 12px;
+        font-size: clamp(32px, 9vw, 44px);
+        letter-spacing: -0.045em;
+    }
+
+    body.taquik-v2 .seccion-kicker { font-size: 9px; letter-spacing: 0.2em; }
+    body.taquik-v2 .seccion-sub { font-size: 12.5px; line-height: 1.6; }
+
+    body.taquik-v2 #cartelera {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        max-width: 560px;
+    }
+
+    body.taquik-v2 .cartel {
+        width: 100%;
+        box-shadow: 4px 4px 0 rgba(3, 8, 18, 0.5);
+    }
+
+    body.taquik-v2 .cartel > p {
+        min-height: 56px;
+        padding: 11px 11px 10px;
+        font-size: 14px;
+    }
+
+    body.taquik-v2 .cartel::before {
+        top: 8px;
+        left: 8px;
+        padding: 4px 6px;
+        font-size: 8px;
+    }
+
+    body.taquik-v2 .cartel::after { padding: 9px 11px; font-size: 8.5px; }
+
+    body.taquik-v2 #cartelera .cartel:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+        width: calc(50% - 6px);
+        justify-self: center;
+    }
+
+    body.taquik-v2 .lista-sesiones { gap: 14px; }
+
+    body.taquik-v2 .sesiones-toggle {
+        gap: 9px;
+        padding: 14px;
+    }
+
+    body.taquik-v2 .sesiones-dia-texto { font-size: 14px; }
+
+    body.taquik-v2 .sesiones-cantidad {
+        padding: 3px 7px;
+        font-size: 8px;
+    }
+
+    body.taquik-v2 .sesiones-hoy { padding: 3px 6px; font-size: 8px; }
+    body.taquik-v2 .sesiones-flecha { width: 26px; height: 26px; }
+    body.taquik-v2 .sesiones-buscador { padding: 10px 14px; }
+
+    body.taquik-v2 .sesion {
+        grid-template-columns: 48px 58px minmax(0, 1fr) 28px;
+        gap: 10px;
+        padding: 12px 14px;
+    }
+
+    body.taquik-v2 .sesion-img { width: 48px; }
+    body.taquik-v2 .sesion-hora { font-size: 18px; }
+    body.taquik-v2 .sesion-pelicula { font-size: 13.5px; }
+
+    body.taquik-v2 .sesion-sala {
+        padding: 2px 6px;
+        font-size: 8.5px;
+    }
+
+    body.taquik-v2 .sesion-duracion { display: none; }
+    body.taquik-v2 .sesion-aforo-datos { gap: 2px 8px; font-size: 9.5px; }
+    body.taquik-v2 .sesion-aforo-total { display: none; }
+    body.taquik-v2 .sesion-cta { width: 28px; height: 28px; font-size: 12px; }
+
+    body.taquik-v2 .lista-salas {
+        max-width: 420px;
+        gap: 14px;
+    }
+
+    body.taquik-v2 .sala { width: 100%; padding: 20px 20px 0; }
+
+    body.taquik-v2 .sala-pie {
+        margin-left: -20px;
+        margin-right: -20px;
+        padding-left: 20px;
+        padding-right: 20px;
+    }
+
+    body.taquik-v2 .info-contacto { padding: 22px; }
+    body.taquik-v2 .info-faq { padding: 2px 18px 6px; }
+
+    body.taquik-v2 .info-bloque summary {
+        gap: 10px;
+        padding: 14px 34px 14px 0;
+        font-size: 12.5px;
+    }
+
+    body.taquik-v2 .info-bloque details p {
+        padding: 0 34px 16px 23px;
+        font-size: 12px;
+    }
+
+    body.taquik-v2 .site-footer {
+        padding: 48px 20px 0;
+    }
+
+    body.taquik-v2 .footer-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 28px 20px;
+        padding-bottom: 36px;
+    }
+
+    body.taquik-v2 .footer-bottom-bar {
+        flex-direction: column;
+        gap: 6px;
+        padding: 16px 0;
+        font-size: 9.5px;
+    }
+
+    body.taquik-v2 .carrito {
+        left: 12px;
+        right: 12px;
+        width: auto;
+        max-width: none;
+        top: calc(var(--header-offset, 96px) + 10px);
+        max-height: calc(100vh - var(--header-offset, 96px) - 22px);
+    }
+
+    body.taquik-v2 .modal-caja {
+        width: calc(100% - 24px);
+        padding: 26px 18px 22px;
+        box-shadow: 6px 6px 0 rgba(249, 115, 22, 0.9);
+    }
+
+    body.taquik-v2 .modal-evento { padding: 0; }
+    body.taquik-v2 .evento-img { height: 250px; }
+    body.taquik-v2 .evento-info { padding: 22px 18px; }
+    body.taquik-v2 .evento-info .btn-comprar { margin-top: 0; }
+
+    body.taquik-v2 #modal-butacas .butacas { padding: 24px 10px 26px; }
+    body.taquik-v2 .butaca_linea::before { display: none; }
+    body.taquik-v2 .leyenda-butacas { gap: 12px; font-size: 9px; }
+    body.taquik-v2 .pantalla { width: 86%; }
+
+    body.taquik-v2 .tickets { padding: 24px 14px 22px; }
+
+    body.taquik-v2 .ticket {
+        grid-template-columns: 68px minmax(0, 1fr);
+        grid-template-rows: auto auto auto auto auto;
+    }
+
+    body.taquik-v2 .img-ticket {
+        grid-column: 1;
+        grid-row: 1 / 6;
+        width: 68px;
+        min-height: 100%;
+    }
+
+    body.taquik-v2 .ticket > span {
+        grid-column: 2;
+        grid-row: 1;
+        padding: 12px 14px 4px;
+    }
+
+    body.taquik-v2 .ticket > p {
+        grid-column: 2;
+        padding: 2px 14px;
+        border-left: 0;
+        font-size: 10.5px;
+        white-space: normal;
+    }
+
+    body.taquik-v2 .ticket > p:nth-of-type(1) { grid-row: 2; align-items: flex-start; padding-bottom: 2px; }
+    body.taquik-v2 .ticket > p:nth-of-type(2) { grid-row: 3; }
+    body.taquik-v2 .ticket > p:nth-of-type(3) { grid-row: 4; padding-top: 2px; }
+
+    body.taquik-v2 .ticket > button {
+        grid-column: 2;
+        grid-row: 5;
+        justify-self: start;
+        margin: 8px 14px 12px;
+    }
+}
+
+@media (max-width: 600px) {
+    body.taquik-v2 .main-header {
+        column-gap: 8px;
+        padding: 9px 14px;
+    }
+
+    body.taquik-v2 .logo-container { gap: 8px; }
+    body.taquik-v2 .logo-container img { height: 30px; }
+    body.taquik-v2 .logo-word b { font-size: 18px; }
+    body.taquik-v2 .logo-word i { display: none; }
+
+    body.taquik-v2 .nav-menu { gap: 16px; }
+    body.taquik-v2 .nav-link { font-size: 11.5px; }
+
+    body.taquik-v2 .main-header .btn-login,
+    body.taquik-v2 .main-header .btn-tickets {
+        padding: 8px 12px;
+        font-size: 9px;
+        letter-spacing: 0.06em;
+    }
+}
+
+@media (max-width: 480px) {
+    body.taquik-v2 .main-header { padding: 8px 12px; }
+    body.taquik-v2 .logo-container img { height: 27px; }
+    body.taquik-v2 .logo-word b { font-size: 16px; }
+    body.taquik-v2 .nav-menu { gap: 12px; }
+    body.taquik-v2 .nav-link { font-size: 10.5px; }
+
+    body.taquik-v2 .main-header .btn-login,
+    body.taquik-v2 .main-header .btn-tickets {
+        padding: 7px 9px;
+        font-size: 8.5px;
+    }
+
+    body.taquik-v2 .sesiones-toggle { padding: 12px; gap: 7px; }
+    body.taquik-v2 .sesiones-dia-texto { font-size: 13px; }
+    body.taquik-v2 .sesiones-cantidad { display: none; }
+
+    body.taquik-v2 .sesion {
+        grid-template-columns: 40px 50px minmax(0, 1fr) 26px;
+        gap: 8px;
+        padding: 10px 12px;
+    }
+
+    body.taquik-v2 .sesion-img { width: 40px; }
+    body.taquik-v2 .sesion-hora { font-size: 16px; }
+    body.taquik-v2 .sesion-pelicula { font-size: 12.5px; }
+    body.taquik-v2 .sesion-cta { width: 26px; height: 26px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.taquik-v2 .cartel,
+    body.taquik-v2 .cartel img,
+    body.taquik-v2 .sala,
+    body.taquik-v2 .sesion-cta,
+    body.taquik-v2 .sesiones-flecha {
+        transition: none;
+    }
+
+    body.taquik-v2 .carrito,
+    body.taquik-v2 .modal-caja { animation: none; }
+}
+
+/* ==========================================================================
+   CAPA DE LEGIBILIDAD · VISIÓN BAJA
+   Escala aumentada de toda la interfaz: cuerpo 18–20 px, etiquetas desde
+   12,5 px, controles de 44–56 px y títulos de sección de hasta 88 px.
+   Esta capa va al final para prevalecer sobre los tamaños compactos.
+   ========================================================================== */
+
+body.taquik-v2 {
+    --tq-muted: #B6C5D8;
+    --tq-muted-2: #97AAC2;
+    font-size: 19px;
+}
+
+body.taquik-v2 :focus-visible {
+    outline: 3px solid var(--tq-amber);
+    outline-offset: 4px;
+}
+
+/* ---------- Cabecera ---------- */
+
+body.taquik-v2 .main-header {
+    padding: 18px clamp(22px, 3.2vw, 56px);
+    gap: clamp(18px, 2.2vw, 34px);
+}
+
+body.taquik-v2 .main-header.scrolled {
+    padding: 12px clamp(22px, 3.2vw, 56px) !important;
+}
+
+body.taquik-v2 .logo-container { gap: 16px; }
+
+body.taquik-v2 .logo-container img { height: 58px; }
+body.taquik-v2 .scrolled .logo-container img { height: 48px; }
+
+body.taquik-v2 .logo-word { gap: 5px; }
+
+body.taquik-v2 .logo-word b { font-size: 34px; }
+body.taquik-v2 .scrolled .logo-word b { font-size: 28px; }
+
+body.taquik-v2 .logo-word i {
+    font-size: 13px;
+    letter-spacing: 0.14em;
+    color: #A9B9CE;
+}
+
+body.taquik-v2 .scrolled .logo-word i { font-size: 11.5px; }
+
+body.taquik-v2 .nav-menu { gap: clamp(22px, 2.5vw, 42px); }
+
+body.taquik-v2 .nav-link {
+    padding: 10px 0;
+    font-size: 18px;
+}
+
+body.taquik-v2 .main-header .btn-login,
+body.taquik-v2 .main-header .btn-tickets {
+    min-height: 52px;
+    padding: 15px 28px;
+    font-size: 15px;
+    letter-spacing: 0.07em;
+}
+
+body.taquik-v2 #user-nombre {
+    min-height: 52px;
+    padding: 14px 22px;
+    font-size: 16px;
+    max-width: 280px;
+}
+
+body.taquik-v2 #admin-pannel {
+    min-height: 46px;
+    padding: 12px 16px;
+    font-size: 13px;
+}
+
+/* ---------- Secciones y titulares ---------- */
+
+body.taquik-v2 #eventos,
+body.taquik-v2 #sesiones,
+body.taquik-v2 #salas,
+body.taquik-v2 #informacion {
+    padding: 96px clamp(24px, 4vw, 64px) 128px;
+}
+
+body.taquik-v2 #eventos { padding-top: 84px; }
+body.taquik-v2 #informacion { padding-bottom: 136px; }
+
+body.taquik-v2 .seccion-cabecera {
+    max-width: 1000px;
+    margin-bottom: clamp(48px, 5vw, 76px);
+}
+
+body.taquik-v2 .seccion-kicker {
+    gap: 12px;
+    font-size: 14px;
+    letter-spacing: 0.2em;
+}
+
+body.taquik-v2 .seccion-kicker span {
+    width: 32px;
+    height: 32px;
+    font-size: 13px;
+}
+
+body.taquik-v2 #e-titulo,
+body.taquik-v2 #se-titulo,
+body.taquik-v2 #s-titulo,
+body.taquik-v2 #i-titulo {
+    margin: 24px 0 20px;
+    font-size: clamp(50px, 5.6vw, 88px);
+    line-height: 0.96;
+}
+
+body.taquik-v2 .seccion-sub {
+    max-width: 62ch;
+    font-size: 20px;
+    line-height: 1.6;
+}
+
+/* Con el carrito abierto, el contenido necesita más aire */
+@media (min-width: 1001px) {
+    body.taquik-v2.carrito-abierto #eventos,
+    body.taquik-v2.carrito-abierto #sesiones,
+    body.taquik-v2.carrito-abierto #salas,
+    body.taquik-v2.carrito-abierto #informacion {
+        padding-right: 560px;
+    }
+}
+
+/* ---------- Cartelera ---------- */
+
+body.taquik-v2 #cartelera {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: stretch;
+    max-width: 1660px;
+    margin: 0 auto;
+    gap: 32px;
+}
+
+body.taquik-v2 .cartel {
+    display: flex;
+    flex-direction: column;
+    width: clamp(270px, 19vw, 304px);
+    box-shadow: 8px 8px 0 rgba(3, 8, 18, 0.5);
+}
+
+body.taquik-v2 .cartel > p {
+    flex: 1 1 auto;
+    min-height: 92px;
+    padding: 18px 18px 16px;
+    font-size: 24px;
+    line-height: 1.22;
+}
+
+body.taquik-v2 .cartel-duracion {
+    margin-top: 8px;
+    font-size: 14px;
+    letter-spacing: 0.06em;
+    color: #AFC0D6;
+}
+
+body.taquik-v2 .cartel::before {
+    top: 14px;
+    left: 14px;
+    padding: 7px 10px;
+    font-size: 13.5px;
+}
+
+body.taquik-v2 .cartel::after {
+    padding: 15px 18px;
+    font-size: 14px;
+    letter-spacing: 0.12em;
+}
+
+/* ---------- Sesiones ---------- */
+
+body.taquik-v2 .lista-sesiones {
+    width: min(100%, 1240px);
+    gap: 26px;
+}
+
+body.taquik-v2 .sesiones-dia {
+    border-left-width: 5px;
+    box-shadow: 8px 8px 0 rgba(3, 8, 18, 0.5);
+}
+
+body.taquik-v2 .sesiones-toggle {
+    gap: 18px;
+    padding: 24px 28px;
+}
+
+body.taquik-v2 .sesiones-dia-texto { font-size: 22px; }
+
+body.taquik-v2 .sesiones-cantidad {
+    padding: 7px 12px;
+    font-size: 13px;
+    letter-spacing: 0.06em;
+}
+
+body.taquik-v2 .sesiones-hoy {
+    padding: 7px 11px;
+    font-size: 13px;
+    letter-spacing: 0.08em;
+}
+
+body.taquik-v2 .sesiones-flecha {
+    width: 44px;
+    height: 44px;
+}
+
+body.taquik-v2 .sesiones-flecha::before,
+body.taquik-v2 .sesiones-flecha::after {
+    width: 14px;
+    height: 2px;
+}
+
+body.taquik-v2 .sesiones-buscador { padding: 18px 28px; }
+
+body.taquik-v2 .sesiones-buscar {
+    height: 54px;
+    padding: 0 18px 0 46px;
+    background-position: 16px center;
+    background-size: 20px;
+    font-size: 17px;
+}
+
+body.taquik-v2 .sesiones-sin-resultados {
+    padding-top: 16px;
+    font-size: 15px;
+}
+
+body.taquik-v2 .sesion {
+    grid-template-columns: 88px 104px minmax(0, 1fr) 52px;
+    gap: 24px;
+    padding: 22px 28px;
+}
+
+body.taquik-v2 .sesion-img { width: 88px; }
+
+body.taquik-v2 .sesion-hora {
+    font-size: 34px;
+    line-height: 1;
+}
+
+body.taquik-v2 .sesion-info { gap: 10px; }
+
+body.taquik-v2 .sesion-pelicula {
+    font-size: 23px;
+    line-height: 1.18;
+}
+
+body.taquik-v2 .sesion-sala {
+    padding: 5px 10px;
+    font-size: 13px;
+}
+
+body.taquik-v2 .sesion-duracion {
+    font-size: 14.5px;
+    color: #AFC0D6;
+}
+
+body.taquik-v2 .sesion-aforo-datos {
+    gap: 6px 18px;
+    font-size: 14.5px;
+}
+
+body.taquik-v2 .sesion-aforo-total {
+    font-size: 14px;
+    color: #9FB0C7;
+}
+
+body.taquik-v2 .sesion-barra {
+    height: 6px;
+    margin-top: 8px;
+}
+
+body.taquik-v2 .sesion-cta {
+    width: 52px;
+    height: 52px;
+    font-size: 20px;
+}
+
+body.taquik-v2 .sesiones-vacio {
+    padding: 56px 28px;
+    font-size: 17px;
+}
+
+/* ---------- Salas ---------- */
+
+body.taquik-v2 .lista-salas {
+    max-width: 1400px;
+    gap: 24px;
+}
+
+body.taquik-v2 .sala {
+    width: 306px;
+    padding: 28px 26px 0;
+    border-top-width: 4px;
+    box-shadow: 8px 8px 0 rgba(3, 8, 18, 0.5);
+}
+
+body.taquik-v2 .sala::before {
+    top: 29px;
+    right: 24px;
+    font-size: 13px;
+    color: #9FB0C7;
+}
+
+body.taquik-v2 .sala h3 {
+    margin-bottom: 12px;
+    padding-right: 78px;
+    font-size: 27px;
+    line-height: 1.12;
+}
+
+body.taquik-v2 .sala p {
+    min-height: 86px;
+    margin-bottom: 20px;
+    font-size: 17px;
+    line-height: 1.6;
+}
+
+body.taquik-v2 .sala li {
+    gap: 14px;
+    padding: 11px 0;
+    font-size: 16px;
+}
+
+body.taquik-v2 .sala-precio-valor { font-size: 21px; }
+
+body.taquik-v2 .sala-pie {
+    margin: 20px -26px 0;
+    padding: 14px 26px;
+    font-size: 13px;
+    letter-spacing: 0.07em;
+    color: #A9B9CE;
+}
+
+/* ---------- Información ---------- */
+
+body.taquik-v2 .info-contenido {
+    grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
+    gap: 36px;
+    max-width: 1240px;
+}
+
+body.taquik-v2 .info-contacto { padding: 34px; }
+
+body.taquik-v2 .info-kicker {
+    margin-bottom: 12px;
+    font-size: 13.5px;
+    letter-spacing: 0.14em;
+}
+
+body.taquik-v2 .info-contacto h3 {
+    margin-bottom: 14px;
+    font-size: 36px;
+}
+
+body.taquik-v2 .info-texto {
+    margin-bottom: 26px;
+    font-size: 17.5px;
+    line-height: 1.65;
+}
+
+body.taquik-v2 .contacto-enlace { padding: 17px 0; }
+
+body.taquik-v2 .contacto-enlace span {
+    font-size: 13.5px;
+    letter-spacing: 0.09em;
+}
+
+body.taquik-v2 .contacto-enlace strong { font-size: 18px; }
+
+body.taquik-v2 .info-nota {
+    margin-top: 22px;
+    padding-top: 18px;
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: #9FB0C7;
+}
+
+body.taquik-v2 .info-faq {
+    padding: 8px 32px 12px;
+    box-shadow: 8px 8px 0 rgba(3, 8, 18, 0.35);
+}
+
+body.taquik-v2 .info-faq h3 {
+    padding: 26px 0 14px;
+    font-size: 28px;
+}
+
+body.taquik-v2 .info-bloque summary {
+    gap: 16px;
+    padding: 22px 48px 22px 0;
+    font-size: 18.5px;
+    line-height: 1.4;
+}
+
+body.taquik-v2 .info-bloque summary::before {
+    font-size: 12px;
+    transform: translateY(-3px);
+}
+
+body.taquik-v2 .info-bloque summary::after {
+    right: 8px;
+    font-size: 26px;
+}
+
+body.taquik-v2 .info-bloque details p {
+    padding: 0 48px 24px 30px;
+    font-size: 17px;
+    line-height: 1.65;
+}
+
+/* ---------- Pie ---------- */
+
+body.taquik-v2 .site-footer { padding: 88px clamp(24px, 4vw, 64px) 0; }
+
+body.taquik-v2 .footer-grid {
+    max-width: 1400px;
+    gap: clamp(36px, 4vw, 72px);
+    padding-bottom: 64px;
+}
+
+body.taquik-v2 .footer-logo { gap: 14px; }
+body.taquik-v2 .footer-logo img { height: 46px; }
+
+body.taquik-v2 .footer-logo b { font-size: 27px; }
+
+body.taquik-v2 .footer-logo i {
+    font-size: 11.5px;
+    letter-spacing: 0.16em;
+    color: #A9B9CE;
+}
+
+body.taquik-v2 .footer-brand p {
+    max-width: 38ch;
+    margin-top: 22px;
+    font-size: 16.5px;
+    line-height: 1.65;
+    color: #AFC0D6;
+}
+
+body.taquik-v2 .footer-col h4 {
+    margin-bottom: 20px;
+    font-size: 14px;
+    letter-spacing: 0.12em;
+}
+
+body.taquik-v2 .footer-col a,
+body.taquik-v2 .footer-col span {
+    margin-bottom: 14px;
+    font-size: 16px;
+    line-height: 1.4;
+}
+
+body.taquik-v2 .footer-contacto span { font-size: 14px; }
+
+body.taquik-v2 .footer-bottom-bar {
+    padding: 26px 0;
+    font-size: 14px;
+    color: #9FB0C7;
+}
+
+/* ---------- Ventanas y formularios ---------- */
+
+body.taquik-v2 .modal-caja {
+    max-width: 560px;
+    padding: 44px;
+    border-top-width: 4px;
+    box-shadow: 10px 10px 0 rgba(249, 115, 22, 0.9);
+}
+
+body.taquik-v2 .modal-caja.modal-admin-ancho {
+    max-width: 1420px;
+}
+
+body.taquik-v2 .modal-cerrar {
+    top: 12px;
+    right: 12px;
+    width: 48px;
+    height: 48px;
+    font-size: 30px;
+}
+
+body.taquik-v2 .modal-logo {
+    height: 56px;
+    margin-bottom: 18px;
+}
+
+body.taquik-v2 .modal-caja h2 {
+    font-size: 36px;
+    line-height: 1.06;
+}
+
+body.taquik-v2 .modal-sub {
+    margin: 12px 0 26px;
+    font-size: 17px;
+    line-height: 1.5;
+}
+
+body.taquik-v2 .tabs {
+    gap: 6px;
+    margin-bottom: 26px;
+    padding: 6px;
+}
+
+body.taquik-v2 .tab {
+    min-height: 50px;
+    padding: 14px 10px;
+    font-size: 15px;
+}
+
+body.taquik-v2 .form-auth { gap: 10px; }
+
+body.taquik-v2 .form-auth label {
+    margin-top: 14px;
+    font-size: 14px;
+    letter-spacing: 0.1em;
+}
+
+body.taquik-v2 .form-auth input {
+    height: 58px;
+    padding: 14px 16px;
+    font-size: 18px;
+}
+
+body.taquik-v2 .campo-passwd input { padding-right: 84px; }
+
+body.taquik-v2 .btn-ver {
+    right: 14px;
+    font-size: 13px;
+}
+
+body.taquik-v2 .mensaje:not(:empty) {
+    margin: 12px 0 2px;
+    padding: 12px 14px;
+    font-size: 15px;
+    line-height: 1.45;
+}
+
+body.taquik-v2 .btn-login.btn-ancho {
+    min-height: 56px;
+    margin-top: 16px;
+    padding: 17px 18px;
+    font-size: 16px;
+}
+
+/* ---------- Detalle de evento ---------- */
+
+body.taquik-v2 .modal-evento {
+    grid-template-columns: 380px minmax(0, 1fr);
+    max-width: 1080px;
+}
+
+body.taquik-v2 .evento-info {
+    gap: 18px;
+    padding: 46px 44px 40px;
+}
+
+body.taquik-v2 .modal-caja .evento-info h2 {
+    padding-right: 36px;
+    font-size: clamp(38px, 3.4vw, 54px);
+    line-height: 0.98;
+}
+
+body.taquik-v2 .evento-categoria {
+    padding: 7px 11px;
+    font-size: 13.5px;
+}
+
+body.taquik-v2 .evento-duracion {
+    font-size: 15px;
+    color: #C6D3E3;
+}
+
+body.taquik-v2 .evento-resumen {
+    font-size: 18px;
+    line-height: 1.65;
+}
+
+body.taquik-v2 .evento-nota {
+    padding-top: 18px;
+    font-size: 14.5px;
+    line-height: 1.5;
+    color: #9FB0C7;
+}
+
+body.taquik-v2 .btn-comprar {
+    min-height: 56px;
+    padding: 17px 28px;
+    font-size: 16px;
+}
+
+/* ---------- Butacas ---------- */
+
+body.taquik-v2 #modal-butacas .butacas {
+    max-width: 1120px;
+    max-height: 94vh;
+    padding: 32px 40px 36px;
+}
+
+body.taquik-v2 #textoButaca {
+    margin-bottom: 24px;
+    font-size: 38px;
+}
+
+body.taquik-v2 .pantalla {
+    width: 76%;
+    margin-bottom: 22px;
+    padding: 13px 0;
+}
+
+body.taquik-v2 .pantalla h1 { font-size: 13px; }
+
+body.taquik-v2 .leyenda-butacas {
+    gap: 24px;
+    margin-bottom: 26px;
+    font-size: 15px;
+}
+
+body.taquik-v2 .leyenda-butacas span { gap: 9px; }
+
+body.taquik-v2 .muestra {
+    width: 16px;
+    height: 16px;
+}
+
+body.taquik-v2 .lista_butacas { gap: 5px; }
+body.taquik-v2 .butaca_linea { gap: 5px; }
+
+body.taquik-v2 .butaca_linea::before {
+    left: -32px;
+    width: 20px;
+    font-size: 13px;
+    color: #8FA2BB;
+}
+
+body.taquik-v2 .butaca_linea svg {
+    width: clamp(22px, 2.6vw, 40px);
+    height: clamp(22px, 2.6vw, 40px);
+}
+
+body.taquik-v2 .butacas-pie { margin-top: 28px; }
+
+/* ---------- Tickets ---------- */
+
+body.taquik-v2 .tickets {
+    max-width: 1160px;
+    padding: 44px 40px 46px;
+}
+
+body.taquik-v2 .tickets > h1 { font-size: 38px; }
+
+body.taquik-v2 .tickets-sub { margin-top: 12px; }
+
+body.taquik-v2 #lista-tickets {
+    margin-top: 26px;
+    gap: 18px;
+}
+
+body.taquik-v2 #lista-tickets > p {
+    padding: 40px 24px;
+    font-size: 17px;
+}
+
+body.taquik-v2 .ticket {
+    grid-template-columns: 116px minmax(0, 1fr) auto auto;
+    border-left-width: 5px;
+    box-shadow: 7px 7px 0 rgba(3, 8, 18, 0.5);
+}
+
+body.taquik-v2 .ticket > span { padding: 20px 22px; }
+
+body.taquik-v2 .ticket > span h1 {
+    font-size: 22px;
+    line-height: 1.2;
+}
+
+body.taquik-v2 .ticket > span h2 {
+    margin-top: 6px;
+    font-size: 14px;
+}
+
+body.taquik-v2 .ticket > p {
+    padding: 6px 22px;
+    font-size: 15.5px;
+    line-height: 1.4;
+    white-space: normal;
+}
+
+body.taquik-v2 .ticket > button {
+    min-height: 46px;
+    margin: 0 18px;
+    padding: 12px 18px;
+    font-size: 13.5px;
+}
+
+/* ---------- Carrito ---------- */
+
+body.taquik-v2 .carrito {
+    right: 20px;
+    width: 500px;
+    max-height: calc(100vh - var(--header-offset, 96px) - 40px);
+}
+
+body.taquik-v2 .carrito-cabecera { padding: 20px 22px; }
+
+body.taquik-v2 .carrito-cabecera h2 { font-size: 26px; }
+
+body.taquik-v2 .carrito-sub {
+    margin-top: 6px;
+    font-size: 13px;
+    letter-spacing: 0.07em;
+}
+
+body.taquik-v2 .carrito-borrar {
+    width: 44px;
+    height: 44px;
+    font-size: 24px;
+}
+
+body.taquik-v2 .carrito-lista {
+    padding: 18px;
+    gap: 16px;
+}
+
+body.taquik-v2 .PreTicket {
+    padding: 16px;
+    border-left-width: 4px;
+}
+
+body.taquik-v2 .Object {
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 10px 16px;
+}
+
+body.taquik-v2 .imgPreTicket {
+    width: 96px;
+    height: 144px;
+}
+
+body.taquik-v2 .PreTicketNombre {
+    font-size: 19px;
+    line-height: 1.22;
+}
+
+body.taquik-v2 .PreTicketSala {
+    margin-top: 5px;
+    font-size: 13.5px;
+    line-height: 1.45;
+}
+
+body.taquik-v2 .campoSeleccion { gap: 10px; }
+
+body.taquik-v2 .campoSeleccion label {
+    flex: 0 0 54px;
+    font-size: 13px;
+    letter-spacing: 0.06em;
+}
+
+body.taquik-v2 .selectSesion,
+body.taquik-v2 .tipoButaca {
+    height: 44px;
+    padding: 0 10px;
+    font-size: 15px;
+}
+
+body.taquik-v2 .tipoButaca { margin-left: 8px; }
+
+body.taquik-v2 .PreTicketInputs button {
+    width: 44px;
+    height: 44px;
+    font-size: 20px;
+}
+
+body.taquik-v2 .cantidadTicket {
+    width: 52px;
+    height: 44px;
+    line-height: 44px;
+    font-size: 17px;
+}
+
+body.taquik-v2 .precioTotalCarrito { padding: 20px 22px 22px; }
+
+body.taquik-v2 .precioTotalCarrito p {
+    margin-bottom: 14px;
+    font-size: 24px;
+}
+
+body.taquik-v2 .comprarCarrito {
+    min-height: 56px;
+    padding: 17px 18px;
+    font-size: 15.5px;
+}
+
+/* ---------- Administración ---------- */
+
+body.taquik-v2 .menu-admin > summary {
+    padding: 18px 22px;
+    font-size: 15px;
+}
+
+body.taquik-v2 .menu-admin > summary::after { font-size: 24px; }
+
+body.taquik-v2 .menu-admin-grid {
+    gap: 20px;
+    padding: 20px;
+}
+
+body.taquik-v2 .menu-admin-card {
+    padding: 20px;
+    box-shadow: 5px 5px 0 rgba(3, 8, 18, 0.45);
+}
+
+body.taquik-v2 .menu-admin-card h3 {
+    gap: 9px;
+    padding-bottom: 12px;
+    font-size: 17px;
+}
+
+body.taquik-v2 .menu-admin-card input,
+body.taquik-v2 .menu-admin-card select,
+body.taquik-v2 .menu-admin-card textarea {
+    min-height: 46px;
+    padding: 10px 12px;
+    font-size: 16px;
+}
+
+body.taquik-v2 .menu-admin-card textarea { min-height: 96px; }
+
+body.taquik-v2 .menu-admin-card button {
+    min-height: 48px;
+    padding: 14px;
+    font-size: 15px;
+}
+
+/* ==========================================================================
+   AJUSTES RESPONSIVE DE LA CAPA DE LEGIBILIDAD
+   ========================================================================== */
+
+@media (max-width: 1250px) {
+    body.taquik-v2 .logo-word b { font-size: 31px; }
+    body.taquik-v2 .nav-link { font-size: 17px; }
+    body.taquik-v2 .main-header .btn-login,
+    body.taquik-v2 .main-header .btn-tickets {
+        padding: 14px 22px;
+        font-size: 14px;
+    }
+}
+
+@media (max-width: 1100px) {
+    body.taquik-v2 .main-header {
+        padding: 14px 22px;
+        row-gap: 10px;
+    }
+
+    body.taquik-v2 .logo-container img { height: 52px; }
+    body.taquik-v2 .logo-word b { font-size: 30px; }
+    body.taquik-v2 .logo-word i { font-size: 11.5px; }
+
+    body.taquik-v2 .nav-menu { gap: 26px; }
+    body.taquik-v2 .nav-link { font-size: 17px; padding: 6px 0; }
+
+    body.taquik-v2 .main-header .btn-login,
+    body.taquik-v2 .main-header .btn-tickets {
+        min-height: 48px;
+        padding: 12px 20px;
+        font-size: 14px;
+    }
+
+    body.taquik-v2 #user-nombre {
+        min-height: 48px;
+        padding: 12px 18px;
+        font-size: 15px;
+    }
+
+    body.taquik-v2 #eventos,
+    body.taquik-v2 #sesiones,
+    body.taquik-v2 #salas,
+    body.taquik-v2 #informacion {
+        padding: 80px 36px 104px;
+    }
+
+    body.taquik-v2 #eventos { padding-top: 64px; }
+
+    body.taquik-v2 .sala { width: 300px; }
+}
+
+@media (max-width: 900px) {
+    body.taquik-v2 .info-contenido {
+        grid-template-columns: 1fr;
+        max-width: 760px;
+        gap: 30px;
+    }
+
+    body.taquik-v2 .footer-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 40px 28px;
+    }
+
+    body.taquik-v2 .footer-brand { grid-column: 1 / -1; }
+}
+
+@media (max-width: 760px) {
+    body.taquik-v2 .modal-evento {
+        grid-template-columns: 1fr;
+        max-width: 500px;
+    }
+
+    body.taquik-v2 .evento-img {
+        width: 100%;
+        height: 320px;
+    }
+
+    body.taquik-v2 .evento-info { padding: 30px 24px 28px; }
+    body.taquik-v2 .modal-caja .evento-info h2 { font-size: 38px; }
+    body.taquik-v2 #textoButaca { font-size: 32px; }
+    body.taquik-v2 .pantalla { width: 84%; }
+}
+
+@media (max-width: 700px) {
+    body.taquik-v2 #eventos,
+    body.taquik-v2 #sesiones,
+    body.taquik-v2 #salas,
+    body.taquik-v2 #informacion {
+        padding: 64px 18px 88px;
+    }
+
+    body.taquik-v2 #eventos { padding-top: 52px; }
+    body.taquik-v2 #informacion { padding-bottom: 96px; }
+
+    body.taquik-v2 .seccion-cabecera { margin-bottom: 44px; }
+
+    body.taquik-v2 #e-titulo,
+    body.taquik-v2 #se-titulo,
+    body.taquik-v2 #s-titulo,
+    body.taquik-v2 #i-titulo {
+        margin: 18px 0 16px;
+        font-size: clamp(44px, 12vw, 58px);
+        line-height: 0.98;
+    }
+
+    body.taquik-v2 .seccion-kicker { font-size: 12.5px; }
+    body.taquik-v2 .seccion-kicker span { width: 28px; height: 28px; font-size: 12px; }
+    body.taquik-v2 .seccion-sub { font-size: 18px; line-height: 1.55; }
+
+    body.taquik-v2 #cartelera {
+        max-width: 420px;
+        gap: 24px;
+    }
+
+    body.taquik-v2 .cartel { width: min(100%, 340px); }
+
+    body.taquik-v2 #cartelera .cartel:last-child:nth-child(odd) {
+        width: min(100%, 340px);
+    }
+
+    body.taquik-v2 .cartel > p {
+        min-height: 0;
+        padding: 16px 16px 14px;
+        font-size: 22px;
+    }
+
+    body.taquik-v2 .cartel::before {
+        top: 12px;
+        left: 12px;
+        padding: 6px 9px;
+        font-size: 13px;
+    }
+
+    body.taquik-v2 .cartel::after {
+        padding: 13px 16px;
+        font-size: 13.5px;
+    }
+
+    body.taquik-v2 .lista-sesiones { gap: 18px; }
+
+    body.taquik-v2 .sesiones-toggle {
+        gap: 12px;
+        padding: 18px;
+    }
+
+    body.taquik-v2 .sesiones-dia-texto { font-size: 19px; }
+
+    body.taquik-v2 .sesiones-cantidad {
+        padding: 5px 9px;
+        font-size: 12.5px;
+    }
+
+    body.taquik-v2 .sesiones-hoy {
+        padding: 6px 9px;
+        font-size: 12px;
+    }
+
+    body.taquik-v2 .sesiones-flecha { width: 40px; height: 40px; }
+    body.taquik-v2 .sesiones-buscador { padding: 14px 18px; }
+
+    body.taquik-v2 .sesiones-buscar {
+        height: 50px;
+        padding-left: 42px;
+        font-size: 16px;
+        background-size: 18px;
+    }
+
+    body.taquik-v2 .sesion {
+        grid-template-columns: 64px minmax(0, 1fr) 46px;
+        grid-template-areas:
+            "img hora cta"
+            "img info cta";
+        gap: 6px 14px;
+        padding: 16px 18px;
+        align-items: start;
+    }
+
+    body.taquik-v2 .sesion-img {
+        grid-area: img;
+        width: 64px;
+        align-self: start;
+    }
+
+    body.taquik-v2 .sesion-hora {
+        grid-area: hora;
+        align-self: center;
+        font-size: 27px;
+    }
+
+    body.taquik-v2 .sesion-info {
+        grid-area: info;
+        gap: 7px;
+    }
+
+    body.taquik-v2 .sesion-pelicula { font-size: 19px; }
+
+    body.taquik-v2 .sesion-sala {
+        padding: 4px 8px;
+        font-size: 12.5px;
+    }
+
+    body.taquik-v2 .sesion-duracion { display: none; }
+
+    body.taquik-v2 .sesion-aforo-datos {
+        gap: 4px 12px;
+        font-size: 13.5px;
+    }
+
+    body.taquik-v2 .sesion-aforo-total { display: none; }
+
+    body.taquik-v2 .sesion-cta {
+        grid-area: cta;
+        width: 46px;
+        height: 46px;
+        align-self: center;
+        font-size: 18px;
+    }
+
+    body.taquik-v2 .lista-salas {
+        max-width: 420px;
+        gap: 20px;
+    }
+
+    body.taquik-v2 .sala {
+        width: 100%;
+        padding: 24px 22px 0;
+    }
+
+    body.taquik-v2 .sala::before {
+        top: 25px;
+        right: 22px;
+    }
+
+    body.taquik-v2 .sala h3 {
+        padding-right: 76px;
+        font-size: 26px;
+    }
+
+    body.taquik-v2 .sala p { min-height: 0; }
+
+    body.taquik-v2 .sala-pie {
+        margin-left: -22px;
+        margin-right: -22px;
+        padding-left: 22px;
+        padding-right: 22px;
+        font-size: 13px;
+    }
+
+    body.taquik-v2 .info-contacto { padding: 26px; }
+    body.taquik-v2 .info-faq { padding: 4px 20px 8px; }
+
+    body.taquik-v2 .info-contacto h3 { font-size: 32px; }
+    body.taquik-v2 .info-faq h3 { font-size: 26px; }
+
+    body.taquik-v2 .info-bloque summary {
+        gap: 12px;
+        padding: 18px 42px 18px 0;
+        font-size: 17px;
+    }
+
+    body.taquik-v2 .info-bloque details p {
+        padding: 0 42px 20px 26px;
+        font-size: 16px;
+    }
+
+    body.taquik-v2 .site-footer { padding: 64px 20px 0; }
+
+    body.taquik-v2 .footer-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 32px 22px;
+        padding-bottom: 44px;
+    }
+
+    body.taquik-v2 .footer-bottom-bar {
+        gap: 8px;
+        padding: 20px 0;
+        font-size: 13px;
+    }
+
+    body.taquik-v2 .carrito {
+        left: 12px;
+        right: 12px;
+        width: auto;
+        max-width: none;
+        top: calc(var(--header-offset, 96px) + 10px);
+        max-height: calc(100vh - var(--header-offset, 96px) - 22px);
+    }
+
+    body.taquik-v2 .modal-caja {
+        width: calc(100% - 24px);
+        padding: 30px 20px 26px;
+        box-shadow: 7px 7px 0 rgba(249, 115, 22, 0.9);
+    }
+
+    body.taquik-v2 .modal-caja h2 { font-size: 30px; }
+    body.taquik-v2 .modal-sub { font-size: 16px; }
+    body.taquik-v2 .modal-logo { height: 48px; }
+
+    body.taquik-v2 .modal-evento { padding: 0; }
+    body.taquik-v2 .evento-img { height: 300px; }
+    body.taquik-v2 .evento-info { padding: 26px 20px 24px; }
+    body.taquik-v2 .modal-caja .evento-info h2 { font-size: 34px; }
+    body.taquik-v2 .evento-resumen { font-size: 17px; }
+
+    body.taquik-v2 #modal-butacas .butacas {
+        padding: 28px 8px 30px;
+    }
+
+    body.taquik-v2 #textoButaca {
+        padding: 0 12px;
+        font-size: 29px;
+    }
+
+    body.taquik-v2 .pantalla { width: 88%; }
+
+    body.taquik-v2 .leyenda-butacas {
+        gap: 14px;
+        font-size: 13.5px;
+    }
+
+    body.taquik-v2 .butaca_linea::before { display: none; }
+
+    body.taquik-v2 .butaca_linea svg {
+        width: clamp(19px, 5.4vw, 34px);
+        height: clamp(19px, 5.4vw, 34px);
+    }
+
+    body.taquik-v2 .lista_butacas { gap: 3px; }
+    body.taquik-v2 .butaca_linea { gap: 3px; }
+
+    body.taquik-v2 .tickets { padding: 28px 16px 26px; }
+    body.taquik-v2 .tickets > h1 { font-size: 32px; }
+
+    body.taquik-v2 .ticket {
+        grid-template-columns: 96px minmax(0, 1fr);
+        grid-template-rows: auto auto auto auto auto;
+    }
+
+    body.taquik-v2 .img-ticket {
+        grid-column: 1;
+        grid-row: 1 / 6;
+        width: 96px;
+    }
+
+    body.taquik-v2 .ticket > span {
+        grid-column: 2;
+        grid-row: 1;
+        padding: 16px 16px 6px;
+    }
+
+    body.taquik-v2 .ticket > span h1 { font-size: 20px; }
+
+    body.taquik-v2 .ticket > span h2 {
+        font-size: 13.5px;
+        margin-top: 5px;
+    }
+
+    body.taquik-v2 .ticket > p {
+        grid-column: 2;
+        padding: 3px 16px;
+        font-size: 14.5px;
+    }
+
+    body.taquik-v2 .ticket > p:nth-of-type(1) { grid-row: 2; align-items: flex-start; }
+    body.taquik-v2 .ticket > p:nth-of-type(2) { grid-row: 3; }
+    body.taquik-v2 .ticket > p:nth-of-type(3) { grid-row: 4; }
+
+    body.taquik-v2 .ticket > button {
+        grid-column: 2;
+        grid-row: 5;
+        justify-self: start;
+        min-height: 46px;
+        margin: 10px 16px 14px;
+        padding: 12px 16px;
+        font-size: 13px;
+    }
+
+    body.taquik-v2 .menu-admin > summary {
+        padding: 16px 18px;
+        font-size: 14px;
+    }
+
+    body.taquik-v2 .menu-admin-grid { padding: 14px; gap: 14px; }
+
+    body.taquik-v2 .menu-admin-card input,
+    body.taquik-v2 .menu-admin-card select,
+    body.taquik-v2 .menu-admin-card textarea {
+        min-height: 48px;
+        font-size: 16px;
+    }
+}
+
+@media (max-width: 600px) {
+    body.taquik-v2 .main-header {
+        column-gap: 10px;
+        padding: 12px 16px;
+        row-gap: 8px;
+    }
+
+    body.taquik-v2 .logo-container { gap: 10px; }
+    body.taquik-v2 .logo-container img { height: 44px; }
+    body.taquik-v2 .logo-word b { font-size: 26px; }
+    body.taquik-v2 .logo-word i { display: none; }
+
+    body.taquik-v2 .nav-menu { gap: 16px; }
+    body.taquik-v2 .nav-link { font-size: 16px; padding: 5px 0; }
+
+    body.taquik-v2 .main-header .btn-login,
+    body.taquik-v2 .main-header .btn-tickets {
+        min-height: 46px;
+        padding: 10px 14px;
+        font-size: 14px;
+        letter-spacing: 0.05em;
+    }
+
+    body.taquik-v2 #user-nombre {
+        min-height: 44px;
+        padding: 10px 12px;
+        font-size: 14px;
+    }
+
+    body.taquik-v2 .tab {
+        padding: 14px 6px;
+        font-size: 13.5px;
+        letter-spacing: 0.05em;
+        white-space: nowrap;
+    }
+
+    body.taquik-v2 .campoSeleccion {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 5px;
+    }
+
+    body.taquik-v2 .campoSeleccion label {
+        flex: none;
+        font-size: 13px;
+    }
+
+    body.taquik-v2 .Object {
+        grid-template-columns: 84px minmax(0, 1fr);
+        gap: 10px 14px;
+    }
+
+    body.taquik-v2 .imgPreTicket {
+        width: 84px;
+        height: 126px;
+    }
+
+    body.taquik-v2 .PreTicketNombre { font-size: 18px; }
+    body.taquik-v2 .PreTicketSala { font-size: 13px; }
+
+    body.taquik-v2 .selectSesion,
+    body.taquik-v2 .tipoButaca {
+        height: 46px;
+        font-size: 15px;
+    }
+
+    body.taquik-v2 .PreTicketInputs { flex-wrap: wrap; }
+
+    body.taquik-v2 .tipoButaca {
+        flex: 1 1 100%;
+        margin-left: 0;
+        margin-top: 8px;
+    }
+
+    body.taquik-v2 .PreTicketInputs button {
+        width: 46px;
+        height: 46px;
+    }
+
+    body.taquik-v2 .cantidadTicket {
+        width: 50px;
+        height: 46px;
+        line-height: 46px;
+    }
+
+    body.taquik-v2 .carrito-cabecera h2 { font-size: 24px; }
+
+    body.taquik-v2 .precioTotalCarrito p { font-size: 22px; }
+
+    body.taquik-v2 .comprarCarrito {
+        min-height: 54px;
+        font-size: 15px;
+    }
+}
+
+@media (max-width: 480px) {
+    body.taquik-v2 .main-header { padding: 10px 12px; }
+    body.taquik-v2 .logo-container img { height: 40px; }
+    body.taquik-v2 .logo-word b { font-size: 24px; }
+
+    body.taquik-v2 .nav-menu { gap: 10px; }
+    body.taquik-v2 .nav-link { font-size: 15.5px; }
+
+    body.taquik-v2 .main-header .btn-login,
+    body.taquik-v2 .main-header .btn-tickets {
+        min-height: 44px;
+        padding: 9px 12px;
+        font-size: 13.5px;
+    }
+
+    body.taquik-v2 #user-nombre {
+        min-height: 42px;
+        padding: 9px 10px;
+        font-size: 13.5px;
+    }
+
+    body.taquik-v2 .sesiones-toggle { padding: 16px 14px; gap: 10px; }
+    body.taquik-v2 .sesiones-dia-texto { font-size: 18px; }
+    body.taquik-v2 .sesiones-cantidad { display: none; }
+    body.taquik-v2 .sesiones-hoy { font-size: 10.5px; }
+    body.taquik-v2 .sesiones-flecha { width: 38px; height: 38px; }
+
+    body.taquik-v2 .sesion {
+        grid-template-columns: 56px minmax(0, 1fr) 42px;
+        gap: 5px 12px;
+        padding: 14px;
+    }
+
+    body.taquik-v2 .sesion-img { width: 56px; }
+    body.taquik-v2 .sesion-hora { font-size: 25px; }
+    body.taquik-v2 .sesion-pelicula { font-size: 18px; }
+    body.taquik-v2 .sesion-cta { width: 42px; height: 42px; }
+
+    body.taquik-v2 .cartel { width: 100%; }
+    body.taquik-v2 #cartelera .cartel:last-child:nth-child(odd) { width: 100%; }
+
+    body.taquik-v2 .ticket { grid-template-columns: 84px minmax(0, 1fr); }
+    body.taquik-v2 .img-ticket { width: 84px; }
+    body.taquik-v2 .ticket > span { padding: 14px 14px 6px; }
+    body.taquik-v2 .ticket > p { padding: 3px 14px; font-size: 14px; }
+
+    body.taquik-v2 .ticket > button {
+        margin: 10px 14px 12px;
+        min-height: 44px;
+    }
+
+    body.taquik-v2 .precioTotalCarrito { padding: 18px; }
+    body.taquik-v2 .carrito-lista { padding: 14px; }
+    body.taquik-v2 .PreTicket { padding: 14px; }
+}
+
+/* Pantallas muy estrechas (320–340 px): mantiene la navegación en una fila */
+@media (max-width: 340px) {
+    body.taquik-v2 .main-header {
+        column-gap: 8px;
+        padding: 8px 10px;
+    }
+
+    body.taquik-v2 .logo-container img { height: 36px; }
+    body.taquik-v2 .logo-word b { font-size: 22px; }
+
+    body.taquik-v2 .nav-menu { gap: 6px; }
+    body.taquik-v2 .nav-link { font-size: 14px; }
+
+    body.taquik-v2 #e-titulo,
+    body.taquik-v2 #se-titulo,
+    body.taquik-v2 #s-titulo,
+    body.taquik-v2 #i-titulo {
+        font-size: 38px;
+        letter-spacing: -0.055em;
+        overflow-wrap: break-word;
+    }
+
+    body.taquik-v2 .main-header .btn-login,
+    body.taquik-v2 .main-header .btn-tickets {
+        min-height: 42px;
+        padding: 8px 10px;
+        font-size: 13px;
+    }
+
+    body.taquik-v2 #user-nombre {
+        min-height: 42px;
+        padding: 8px 10px;
+        font-size: 13px;
+    }
+}
+
+
+/* ==========================================================================
+   TAQUIK · MAQUETA V3 · VISTAS POR SECCIÓN
+   Solo añade el comportamiento visual de las vistas. Toda la escala,
+   la tipografía y el color vienen de maqueta-v2.css.
+   ========================================================================== */
+
+body.taquik-v2.vistas .seccion[hidden] {
+    display: none !important;
+}
+
+/* Edge dibuja su propio ojo para revelar la contraseña dentro del campo.
+   Lo ocultamos para que solo quede el botón "Ver" de la app. */
+body.taquik-v2 input[type="password"]::-ms-reveal,
+body.taquik-v2 input[type="password"]::-ms-clear {
+    display: none;
+}
+
+/* ---------- Barra para volver a la cartelera ---------- */
+
+body.taquik-v2 .vista-volver {
+    margin: 0 0 34px;
+}
+
+body.taquik-v2 .vista-volver a {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 54px;
+    padding: 14px 24px;
+    border: 2px solid var(--tq-amber);
+    background: transparent;
+    color: var(--tq-amber);
+    font-family: var(--tq-display);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    text-decoration: none;
+    transition: background-color 0.18s var(--tq-ease),
+                color 0.18s var(--tq-ease),
+                transform 0.18s var(--tq-ease);
+}
+
+body.taquik-v2 .vista-volver a span {
+    font-size: 21px;
+    line-height: 1;
+    transform: translateY(-1px);
+}
+
+body.taquik-v2 .vista-volver a:hover,
+body.taquik-v2 .vista-volver a:focus-visible {
+    background: var(--tq-amber);
+    color: #0F172A;
+    transform: translateX(3px);
+}
+
+/* El titular recibe el foco al cambiar de vista para lectores de pantalla,
+   pero no es interactivo: no debe dibujar el anillo de foco. */
+body.taquik-v2 .seccion h1[tabindex="-1"]:focus,
+body.taquik-v2 .seccion h1[tabindex="-1"]:focus-visible {
+    outline: none;
+}
+
+/* ---------- Estado activo del menú ---------- */
+
+body.taquik-v2 .nav-link[aria-current="page"] {
+    color: #FFFFFF;
+}
+
+body.taquik-v2 .nav-link[aria-current="page"]::after {
+    width: 100%;
+}
+
+/* ---------- Entrada de la vista ---------- */
+
+@keyframes vistaEntra {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+body.taquik-v2.vistas .seccion:not([hidden]) {
+    animation: vistaEntra 0.24s var(--tq-ease) both;
+}
+
+/* ---------- Móvil ---------- */
+
+@media (max-width: 700px) {
+    body.taquik-v2 .vista-volver {
+        margin-bottom: 28px;
+    }
+
+    body.taquik-v2 .vista-volver a {
+        width: 100%;
+        justify-content: center;
+        min-height: 58px;
+        padding: 16px 18px;
+        font-size: 14.5px;
+    }
+}
+
+/* ---------- Sin movimiento ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+    body.taquik-v2.vistas .seccion:not([hidden]) {
+        animation: none;
+    }
+
+    body.taquik-v2 .vista-volver a {
+        transition: none;
+    }
+}
+
+/* ==========================================================================
+   CARRITO · REDISEÑO V3
+   Panel más ancho, sesiones visibles y controles grandes.
+   ========================================================================== */
+
+/* Deja más aire a la derecha cuando el panel está abierto en escritorio */
+@media (min-width: 1180px) {
+    body.taquik-v2.carrito-abierto #eventos,
+    body.taquik-v2.carrito-abierto #sesiones,
+    body.taquik-v2.carrito-abierto #salas,
+    body.taquik-v2.carrito-abierto #informacion {
+        padding-right: 660px;
+    }
+}
+
+body.taquik-v2 .carrito {
+    width: 620px;
+    max-width: calc(100vw - 32px);
+    right: 18px;
+    max-height: calc(100vh - var(--header-offset, 96px) - 32px);
+    background: #0B1526;
+    border: 1px solid #2E4057;
+    border-top: 4px solid var(--tq-orange);
+    box-shadow: -20px 24px 60px rgba(2, 6, 16, 0.55);
+}
+
+body.taquik-v2 .carrito-cabecera { padding: 20px 24px; }
+
+body.taquik-v2 .carrito-cabecera h2 { font-size: 30px; }
+
+body.taquik-v2 .carrito-sub {
+    margin-top: 5px;
+    font-size: 14px;
+    letter-spacing: 0.04em;
+}
+
+body.taquik-v2 .carrito-borrar {
+    width: 48px;
+    height: 48px;
+    font-size: 26px;
+}
+
+body.taquik-v2 .carrito-lista {
+    padding: 20px;
+    gap: 20px;
+}
+
+body.taquik-v2 .PreTicket {
+    padding: 18px;
+    background: #101D31;
+    border-left-width: 5px;
+}
+
+body.taquik-v2 .Object {
+    grid-template-columns: 108px minmax(0, 1fr);
+    gap: 12px 18px;
+}
+
+body.taquik-v2 .imgPreTicket {
+    width: 108px;
+    height: 162px;
+}
+
+body.taquik-v2 .PreTicketNombre {
+    font-size: 23px;
+    line-height: 1.18;
+}
+
+body.taquik-v2 .PreTicketSala {
+    margin-top: 7px;
+    font-size: 15px;
+    line-height: 1.45;
+}
+
+/* ---------- Selector visual de sesiones ---------- */
+
+/* Los desplegables originales siguen en el DOM para que script.js los lea,
+   pero no se muestran: su sitio lo ocupa el selector visual. */
+body.taquik-v2 .sesionSelectores[hidden],
+body.taquik-v2 .tipoButaca[hidden] {
+    display: none !important;
+}
+
+body.taquik-v2 .tq-sesiones {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid #24344C;
+}
+
+body.taquik-v2 .tq-sesiones-cabecera {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+body.taquik-v2 .tq-sesiones-titulo {
+    margin: 0;
+    color: #FFFFFF;
+    font-family: var(--tq-display);
+    font-size: 19px;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+}
+
+body.taquik-v2 .tq-sesiones-cuenta {
+    color: #8FA3BC;
+    font-size: 12.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+body.taquik-v2 .tq-sesiones-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+body.taquik-v2 .tq-sesion {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+        "fecha precio"
+        "hora hora"
+        "sala sala";
+    gap: 4px 10px;
+    min-height: 92px;
+    padding: 10px 12px;
+    background: #0A1424;
+    border: 2px solid #2E4057;
+    color: #DCE6F2;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.16s var(--tq-ease),
+                background-color 0.16s var(--tq-ease),
+                transform 0.16s var(--tq-ease);
+}
+
+body.taquik-v2 .tq-sesion:hover {
+    border-color: var(--tq-orange);
+    background: #12213A;
+    transform: translateY(-1px);
+}
+
+body.taquik-v2 .tq-sesion:focus-visible {
+    outline: 3px solid var(--tq-amber);
+    outline-offset: 2px;
+}
+
+body.taquik-v2 .tq-sesion.activa {
+    border-color: var(--tq-orange);
+    background: #1B2A44;
+    box-shadow: inset 0 0 0 1px var(--tq-orange);
+}
+
+body.taquik-v2 .tq-sesion.activa::after {
+    content: "✓";
+    position: absolute;
+    top: -9px;
+    right: -9px;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    background: var(--tq-orange);
+    color: #0F172A;
+    font-size: 15px;
+    font-weight: 900;
+    border-radius: 50%;
+}
+
+body.taquik-v2 .tq-sesion-fecha {
+    grid-area: fecha;
+    color: var(--tq-amber);
+    font-size: 11.5px;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+body.taquik-v2 .tq-sesion-hora {
+    grid-area: hora;
+    color: #FFFFFF;
+    font-family: var(--tq-display);
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.01em;
+}
+
+body.taquik-v2 .tq-sesion-precio {
+    grid-area: precio;
+    align-self: center;
+    color: var(--tq-amber);
+    font-family: var(--tq-display);
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+body.taquik-v2 .tq-sesion-sala {
+    grid-area: sala;
+    color: #A9BAD0;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+body.taquik-v2 .tq-sesiones-cargando,
+body.taquik-v2 .tq-sesiones-aviso {
+    margin: 0;
+    padding: 14px;
+    background: #0A1424;
+    border: 1px dashed #3B516E;
+    color: #A9BAD0;
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+/* ---------- Tipo de butaca ---------- */
+
+body.taquik-v2 .tq-butaca {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid #24344C;
+}
+
+body.taquik-v2 .tq-butaca-titulo {
+    margin: 0 0 10px;
+    color: #8FA3BC;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+body.taquik-v2 .tq-butaca-opciones {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+body.taquik-v2 .tq-butaca-opcion {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    min-height: 58px;
+    padding: 10px 14px;
+    background: #0A1424;
+    border: 2px solid #2E4057;
+    color: #DCE6F2;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.16s var(--tq-ease),
+                background-color 0.16s var(--tq-ease);
+}
+
+body.taquik-v2 .tq-butaca-opcion:hover {
+    border-color: var(--tq-orange);
+    background: #12213A;
+}
+
+body.taquik-v2 .tq-butaca-opcion:focus-visible {
+    outline: 3px solid var(--tq-amber);
+    outline-offset: 2px;
+}
+
+body.taquik-v2 .tq-butaca-opcion.activa {
+    border-color: var(--tq-orange);
+    background: #1B2A44;
+}
+
+body.taquik-v2 .tq-butaca-nombre {
+    font-family: var(--tq-display);
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1.1;
+}
+
+body.taquik-v2 .tq-butaca-precio {
+    color: var(--tq-amber);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+body.taquik-v2 .tq-butaca-ayuda {
+    margin: 8px 0 0;
+    color: #8FA3BC;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+/* ---------- Cantidad, precio de línea y quitar ---------- */
+
+body.taquik-v2 .PreTicketInputs {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid #24344C;
+    gap: 10px;
+}
+
+body.taquik-v2 .tq-cantidad-label {
+    margin-right: auto;
+    color: #8FA3BC;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+body.taquik-v2 .PreTicketInputs button {
+    width: 48px;
+    height: 48px;
+    border: 2px solid #2E4057;
+    font-size: 22px;
+}
+
+body.taquik-v2 .cantidadTicket {
+    width: 58px;
+    height: 48px;
+    line-height: 44px;
+    border: 2px solid #2E4057;
+    font-size: 19px;
+}
+
+body.taquik-v2 .tq-linea {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-top: 14px;
+}
+
+body.taquik-v2 .tq-linea-precio {
+    margin: 0;
+    color: #FFFFFF;
+    font-family: var(--tq-display);
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+}
+
+body.taquik-v2 .tq-quitar {
+    min-height: 44px;
+    padding: 10px 16px;
+    background: transparent;
+    border: 2px solid #3B516E;
+    color: #C7D5E6;
+    font-family: var(--tq-display);
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: border-color 0.16s var(--tq-ease),
+                color 0.16s var(--tq-ease);
+}
+
+body.taquik-v2 .tq-quitar:hover {
+    border-color: #F87171;
+    color: #FCA5A5;
+}
+
+body.taquik-v2 .tq-quitar:focus-visible {
+    outline: 3px solid var(--tq-amber);
+    outline-offset: 2px;
+}
+
+/* ---------- Pie de pago ---------- */
+
+body.taquik-v2 .precioTotalCarrito {
+    padding: 20px 24px 24px;
+    background: #0E192B;
+    border-top: 1px solid #2A3A52;
+}
+
+body.taquik-v2 .precioTotalCarrito p {
+    margin-bottom: 14px;
+    font-size: 30px;
+    line-height: 1.1;
+}
+
+body.taquik-v2 .tq-resumen-pago {
+    margin: 0 0 4px;
+    color: #9FB1C7;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+body.taquik-v2 .comprarCarrito {
+    min-height: 62px;
+    font-size: 18px;
+    letter-spacing: 0.08em;
+}
+
+body.taquik-v2 .tq-pago-nota {
+    margin-top: 12px;
+    color: #7F93AC;
+    font-size: 13px;
+    line-height: 1.4;
+    text-align: center;
+}
+
+/* ---------- Carrito en tablet y móvil ---------- */
+
+@media (max-width: 700px) {
+    body.taquik-v2 .carrito {
+        left: 12px;
+        right: 12px;
+        width: auto;
+        max-width: none;
+        top: calc(var(--header-offset, 96px) + 10px);
+        max-height: calc(100vh - var(--header-offset, 96px) - 22px);
+    }
+
+    body.taquik-v2 .tq-sesiones-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 480px) {
+    body.taquik-v2 .carrito {
+        left: 10px;
+        right: 10px;
+    }
+
+    body.taquik-v2 .carrito-cabecera { padding: 16px 18px; }
+    body.taquik-v2 .carrito-cabecera h2 { font-size: 26px; }
+    body.taquik-v2 .carrito-sub { font-size: 13px; }
+
+    body.taquik-v2 .carrito-lista {
+        padding: 14px;
+        gap: 16px;
+    }
+
+    body.taquik-v2 .PreTicket { padding: 14px; }
+
+    body.taquik-v2 .Object {
+        grid-template-columns: 92px minmax(0, 1fr);
+        gap: 10px 14px;
+    }
+
+    body.taquik-v2 .imgPreTicket {
+        width: 92px;
+        height: 138px;
+    }
+
+    body.taquik-v2 .PreTicketNombre { font-size: 20px; }
+    body.taquik-v2 .PreTicketSala { font-size: 14px; }
+
+    body.taquik-v2 .tq-sesiones-titulo { font-size: 17px; }
+
+    body.taquik-v2 .tq-sesion {
+        min-height: 88px;
+        padding: 9px 10px;
+        gap: 3px 8px;
+    }
+
+    body.taquik-v2 .tq-sesion-fecha { font-size: 10.5px; }
+    body.taquik-v2 .tq-sesion-hora { font-size: 22px; }
+    body.taquik-v2 .tq-sesion-precio { font-size: 14px; }
+    body.taquik-v2 .tq-sesion-sala { font-size: 12px; }
+
+    body.taquik-v2 .tq-butaca-opcion {
+        min-height: 54px;
+        padding: 9px 12px;
+    }
+
+    body.taquik-v2 .tq-butaca-nombre { font-size: 15px; }
+    body.taquik-v2 .tq-butaca-precio { font-size: 13px; }
+
+    body.taquik-v2 .PreTicketInputs button {
+        width: 46px;
+        height: 46px;
+    }
+
+    body.taquik-v2 .cantidadTicket {
+        width: 52px;
+        height: 46px;
+        line-height: 42px;
+    }
+
+    body.taquik-v2 .tq-linea {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    body.taquik-v2 .precioTotalCarrito { padding: 18px; }
+    body.taquik-v2 .precioTotalCarrito p { font-size: 27px; }
+    body.taquik-v2 .comprarCarrito {
+        min-height: 58px;
+        font-size: 17px;
+    }
+}
+
+@media (max-width: 380px) {
+    body.taquik-v2 .carrito-sub {
+        display: none;
+    }
+
+    body.taquik-v2 .tq-sesiones-grid {
+        grid-template-columns: 1fr;
+    }
+
+    body.taquik-v2 .tq-butaca-opciones {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.taquik-v2 .tq-sesion,
+    body.taquik-v2 .tq-butaca-opcion,
+    body.taquik-v2 .tq-quitar {
+        transition: none;
+    }
+
+    body.taquik-v2 .tq-sesion:hover {
+        transform: none;
+    }
+}
+
+/* ==========================================================================
+   CARRITO CENTRADO A LO GRANDE + BARRA GUARDADA
+   El panel puede tapar el contenido. Al guardarlo se queda como una barra
+   flotante centrada, siempre visible, con entradas y total.
+   ========================================================================== */
+
+/* El panel ya no empuja la página: se superpone al contenido. */
+body.taquik-v2.carrito-abierto #eventos,
+body.taquik-v2.carrito-abierto #sesiones,
+body.taquik-v2.carrito-abierto #salas,
+body.taquik-v2.carrito-abierto #informacion {
+    padding-right: 32px;
+}
+
+@media (max-width: 600px) {
+    body.taquik-v2.carrito-abierto #eventos,
+    body.taquik-v2.carrito-abierto #sesiones,
+    body.taquik-v2.carrito-abierto #salas,
+    body.taquik-v2.carrito-abierto #informacion {
+        padding-right: 16px;
+    }
+}
+
+/* Panel grande, centrado horizontalmente */
+body.taquik-v2 .carrito {
+    left: 0;
+    right: 0;
+    margin-left: auto;
+    margin-right: auto;
+    width: min(760px, calc(100vw - 32px));
+    max-width: none;
+    max-height: calc(100vh - var(--header-offset, 96px) - 32px);
+    background:
+        radial-gradient(120% 80% at 100% 0%, rgba(249, 115, 22, 0.13) 0%, rgba(249, 115, 22, 0) 55%),
+        linear-gradient(180deg, #0D1A2E 0%, #0A1424 100%);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-top: 3px solid var(--tq-orange);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow:
+        0 32px 80px rgba(2, 6, 16, 0.65),
+        0 8px 24px rgba(2, 6, 16, 0.45);
+}
+
+/* Cabecera */
+body.taquik-v2 .carrito-cabecera {
+    padding: 22px 26px;
+    background: linear-gradient(180deg, rgba(30, 41, 59, 0.92) 0%, rgba(14, 25, 43, 0.92) 100%);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+    gap: 18px;
+}
+
+body.taquik-v2 .carrito-cabecera h2 {
+    font-size: 32px;
+    letter-spacing: -0.03em;
+}
+
+body.taquik-v2 .carrito-sub {
+    margin-top: 6px;
+    color: #8FA3BB;
+    font-size: 12px;
+    letter-spacing: 0.16em;
+}
+
+/* Botones de la cabecera: ahora son botones de verdad */
+body.taquik-v2 .carrito-botones {
+    gap: 8px;
+}
+
+body.taquik-v2 .carrito-borrar.tq-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: auto;
+    height: auto;
+    min-height: 44px;
+    padding: 0 16px;
+    background: rgba(10, 20, 36, 0.85);
+    border: 1px solid #2E4057;
+    border-radius: 999px;
+    color: #D7E2F0;
+    font-family: var(--tq-display);
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    cursor: pointer;
+    transition:
+        background-color 0.18s var(--tq-ease),
+        border-color 0.18s var(--tq-ease),
+        color 0.18s var(--tq-ease),
+        transform 0.18s var(--tq-ease),
+        box-shadow 0.18s var(--tq-ease);
+}
+
+body.taquik-v2 .carrito-borrar.tq-btn:hover {
+    transform: translateY(-1px);
+}
+
+body.taquik-v2 .carrito-borrar.tq-btn:focus-visible {
+    outline: 3px solid var(--tq-amber);
+    outline-offset: 2px;
+}
+
+body.taquik-v2 .carrito-borrar.tq-btn.tq-btn-guardar {
+    background: var(--tq-orange);
+    border-color: var(--tq-orange);
+    color: #0F172A;
+    box-shadow: 0 6px 16px rgba(249, 115, 22, 0.22);
+}
+
+body.taquik-v2 .carrito-borrar.tq-btn.tq-btn-guardar:hover {
+    background: var(--tq-amber);
+    border-color: var(--tq-amber);
+    box-shadow: 0 8px 20px rgba(245, 179, 1, 0.25);
+}
+
+body.taquik-v2 .carrito-borrar.tq-btn.tq-btn-cerrar {
+    background: rgba(10, 20, 36, 0.7);
+}
+
+body.taquik-v2 .carrito-borrar.tq-btn.tq-btn-cerrar:hover {
+    background: rgba(248, 113, 113, 0.14);
+    border-color: #F87171;
+    color: #FCA5A5;
+}
+
+body.taquik-v2 .tq-btn-icono {
+    display: grid;
+    place-items: center;
+    font-size: 17px;
+    line-height: 1;
+}
+
+body.taquik-v2 .tq-btn-texto {
+    display: inline-block;
+    white-space: nowrap;
+}
+
+/* Contenido del carrito */
+body.taquik-v2 .carrito-lista {
+    padding: 22px 24px;
+    gap: 20px;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #3B516E transparent;
+}
+
+body.taquik-v2 .PreTicket {
+    padding: 20px;
+    background: linear-gradient(180deg, #101D31 0%, #0D1929 100%);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-left: 4px solid var(--tq-orange);
+    border-radius: 16px;
+    box-shadow: 0 10px 28px rgba(2, 6, 16, 0.22);
+}
+
+body.taquik-v2 .imgPreTicket {
+    border-radius: 10px;
+}
+
+body.taquik-v2 .PreTicketNombre {
+    font-size: 24px;
+    letter-spacing: -0.02em;
+}
+
+body.taquik-v2 .PreTicketSala {
+    font-size: 14px;
+}
+
+body.taquik-v2 .tq-sesiones {
+    margin-top: 20px;
+    padding-top: 18px;
+}
+
+body.taquik-v2 .tq-sesiones-titulo {
+    font-size: 20px;
+}
+
+body.taquik-v2 .tq-sesiones-grid {
+    gap: 10px;
+}
+
+body.taquik-v2 .tq-sesion {
+    padding: 12px 14px;
+    background: #0C1728;
+    border: 1px solid #2E4057;
+    border-radius: 14px;
+    min-height: 96px;
+}
+
+body.taquik-v2 .tq-sesion:hover {
+    background: #12213A;
+    border-color: var(--tq-orange);
+    box-shadow: 0 8px 18px rgba(2, 6, 16, 0.22);
+}
+
+body.taquik-v2 .tq-sesion.activa {
+    background: linear-gradient(180deg, rgba(249, 115, 22, 0.18) 0%, rgba(249, 115, 22, 0.05) 100%);
+    border-color: var(--tq-orange);
+    box-shadow:
+        inset 0 0 0 1px rgba(249, 115, 22, 0.45),
+        0 10px 24px rgba(2, 6, 16, 0.2);
+}
+
+body.taquik-v2 .tq-sesion.activa::after {
+    top: -8px;
+    right: -8px;
+    width: 23px;
+    height: 23px;
+    font-size: 13px;
+    box-shadow: 0 0 0 3px #0D1A2E;
+}
+
+body.taquik-v2 .tq-sesion-hora {
+    font-size: 25px;
+}
+
+body.taquik-v2 .tq-sesion-sala {
+    font-size: 13px;
+}
+
+body.taquik-v2 .tq-butaca {
+    margin-top: 20px;
+    padding-top: 18px;
+}
+
+body.taquik-v2 .tq-butaca-opcion {
+    padding: 12px 16px;
+    background: #0C1728;
+    border: 1px solid #2E4057;
+    border-radius: 12px;
+    min-height: 62px;
+}
+
+body.taquik-v2 .tq-butaca-opcion:hover {
+    background: #12213A;
+    border-color: var(--tq-orange);
+}
+
+body.taquik-v2 .tq-butaca-opcion.activa {
+    background: linear-gradient(180deg, rgba(249, 115, 22, 0.16) 0%, rgba(249, 115, 22, 0.04) 100%);
+    border-color: var(--tq-orange);
+    box-shadow: inset 0 0 0 1px rgba(249, 115, 22, 0.4);
+}
+
+body.taquik-v2 .PreTicketInputs {
+    margin-top: 20px;
+    padding-top: 18px;
+    gap: 12px;
+}
+
+body.taquik-v2 .PreTicketInputs button {
+    width: 46px;
+    height: 46px;
+    background: #0A1424;
+    border: 1px solid #2E4057;
+    border-radius: 12px;
+    color: #DCE6F2;
+    font-size: 21px;
+    cursor: pointer;
+    transition:
+        background-color 0.16s var(--tq-ease),
+        border-color 0.16s var(--tq-ease),
+        color 0.16s var(--tq-ease);
+}
+
+body.taquik-v2 .PreTicketInputs button:hover {
+    background: var(--tq-orange);
+    border-color: var(--tq-orange);
+    color: #0F172A;
+}
+
+body.taquik-v2 .cantidadTicket {
+    width: 56px;
+    height: 46px;
+    line-height: 42px;
+    background: #0A1424;
+    border: 1px solid #2E4057;
+    border-radius: 12px;
+    font-size: 18px;
+}
+
+body.taquik-v2 .tq-linea {
+    margin-top: 16px;
+}
+
+body.taquik-v2 .tq-quitar {
+    min-height: 42px;
+    padding: 10px 16px;
+    background: rgba(10, 20, 36, 0.55);
+    border: 1px solid #3B516E;
+    border-radius: 999px;
+    font-size: 12px;
+}
+
+body.taquik-v2 .tq-quitar:hover {
+    background: rgba(248, 113, 113, 0.12);
+    border-color: #F87171;
+    color: #FCA5A5;
+}
+
+/* Pie de pago */
+body.taquik-v2 .precioTotalCarrito {
+    padding: 22px 26px 26px;
+    background: linear-gradient(180deg, #0E192B 0%, #0B1526 100%);
+    border-top: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+body.taquik-v2 .tq-resumen-pago {
+    margin-bottom: 6px;
+    color: #9FB1C7;
+    font-size: 14px;
+}
+
+body.taquik-v2 .precioTotalCarrito p {
+    margin-bottom: 16px;
+    font-size: 34px;
+    letter-spacing: -0.03em;
+}
+
+body.taquik-v2 .comprarCarrito {
+    min-height: 62px;
+    padding: 14px 20px;
+    background: linear-gradient(135deg, #F97316 0%, #FB923C 100%);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 14px;
+    box-shadow: 0 12px 26px rgba(249, 115, 22, 0.26);
+    font-size: 17px;
+    letter-spacing: 0.06em;
+    transition:
+        transform 0.18s var(--tq-ease),
+        box-shadow 0.18s var(--tq-ease),
+        filter 0.18s var(--tq-ease);
+}
+
+body.taquik-v2 .comprarCarrito:hover {
+    background: linear-gradient(135deg, #FB923C 0%, #FBBF24 100%);
+    border-color: rgba(255, 255, 255, 0.2);
+    transform: translateY(-1px);
+    box-shadow: 0 16px 30px rgba(249, 115, 22, 0.32);
+}
+
+body.taquik-v2 .comprarCarrito:active {
+    transform: translateY(0);
+}
+
+body.taquik-v2 .tq-pago-nota {
+    margin-top: 12px;
+    color: #7F93AC;
+    font-size: 12.5px;
+}
+
+/* Resumen compacto: solo se ve cuando el carrito está guardado */
+body.taquik-v2 .tq-carrito-resumen {
+    display: none;
+    margin-top: 5px;
+    color: var(--tq-amber);
+    font-family: var(--tq-display);
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+}
+
+/* Barra guardada: abajo y centrada, siempre visible */
+body.taquik-v2 .carrito.minimizado {
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: 18px;
+    margin-left: auto;
+    margin-right: auto;
+    width: min(560px, calc(100vw - 36px));
+    max-width: none;
+    max-height: none;
+    border-top-width: 3px;
+    border-radius: 18px;
+    box-shadow:
+        0 24px 60px rgba(2, 6, 16, 0.65),
+        0 8px 24px rgba(2, 6, 16, 0.4);
+    animation: tq-dock-in 0.22s var(--tq-ease);
+}
+
+@keyframes tq-dock-in {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+body.taquik-v2 .carrito.minimizado .carrito-cabecera {
+    padding: 14px 18px;
+    background: linear-gradient(180deg, rgba(30, 41, 59, 0.96) 0%, rgba(14, 25, 43, 0.96) 100%);
+}
+
+body.taquik-v2 .carrito.minimizado .carrito-cabecera h2 {
+    font-size: 18px;
+}
+
+body.taquik-v2 .carrito.minimizado .carrito-cabecera h2::before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 8px;
+    background: var(--tq-amber);
+    border-radius: 50%;
+    box-shadow: 0 0 0 4px rgba(245, 179, 1, 0.12);
+    vertical-align: middle;
+}
+
+body.taquik-v2 .carrito.minimizado .carrito-sub {
+    display: none;
+}
+
+body.taquik-v2 .carrito.minimizado .tq-carrito-resumen {
+    display: inline-flex;
+    align-items: center;
+    margin-top: 4px;
+    padding: 4px 10px;
+    background: rgba(245, 179, 1, 0.1);
+    border: 1px solid rgba(245, 179, 1, 0.26);
+    border-radius: 999px;
+    font-size: 13px;
+}
+
+body.taquik-v2 .carrito.minimizado .carrito-borrar.tq-btn {
+    min-height: 40px;
+    padding: 0 13px;
+    font-size: 12px;
+    gap: 6px;
+}
+
+body.taquik-v2 .carrito.minimizado .tq-btn-guardar {
+    box-shadow: 0 6px 16px rgba(249, 115, 22, 0.28);
+}
+
+/* Tablet */
+@media (max-width: 700px) {
+    body.taquik-v2 .carrito {
+        left: 12px;
+        right: 12px;
+        width: auto;
+        max-width: none;
+        top: calc(var(--header-offset, 96px) + 10px);
+        max-height: calc(100vh - var(--header-offset, 96px) - 22px);
+        border-radius: 16px;
+    }
+
+    body.taquik-v2 .carrito-cabecera {
+        padding: 18px 20px;
+    }
+
+    body.taquik-v2 .carrito-cabecera h2 {
+        font-size: 28px;
+    }
+
+    body.taquik-v2 .carrito-lista {
+        padding: 18px;
+    }
+
+    body.taquik-v2 .PreTicket {
+        padding: 16px;
+    }
+
+    body.taquik-v2 .tq-sesiones-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Móvil */
+@media (max-width: 520px) {
+    body.taquik-v2 .carrito-cabecera {
+        padding: 16px 18px;
+        gap: 12px;
+    }
+
+    body.taquik-v2 .carrito-cabecera h2 {
+        font-size: 26px;
+    }
+
+    body.taquik-v2 .carrito:not(.minimizado) .tq-btn-texto {
+        display: none;
+    }
+
+    body.taquik-v2 .carrito:not(.minimizado) .carrito-borrar.tq-btn {
+        width: 44px;
+        min-height: 44px;
+        padding: 0;
+    }
+
+    body.taquik-v2 .carrito-lista {
+        padding: 14px;
+        gap: 16px;
+    }
+
+    body.taquik-v2 .PreTicket {
+        padding: 14px;
+    }
+
+    body.taquik-v2 .precioTotalCarrito {
+        padding: 18px;
+    }
+
+    body.taquik-v2 .precioTotalCarrito p {
+        font-size: 28px;
+    }
+
+    body.taquik-v2 .comprarCarrito {
+        min-height: 58px;
+        font-size: 16px;
+    }
+}
+
+@media (max-width: 480px) {
+    body.taquik-v2 .carrito.minimizado {
+        bottom: 12px;
+        width: min(560px, calc(100vw - 24px));
+        border-radius: 16px;
+    }
+
+    body.taquik-v2 .carrito.minimizado .carrito-cabecera {
+        padding: 12px 14px;
+    }
+}
+
+/* En pantallas muy estrechas, la barra guardada se queda en iconos */
+@media (max-width: 360px) {
+    body.taquik-v2 .carrito.minimizado .tq-btn-texto {
+        display: none;
+    }
+
+    body.taquik-v2 .carrito.minimizado .carrito-borrar.tq-btn {
+        width: 42px;
+        min-height: 42px;
+        padding: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.taquik-v2 .carrito,
+    body.taquik-v2 .carrito.minimizado {
+        animation: none;
+    }
+
+    body.taquik-v2 .carrito-borrar.tq-btn,
+    body.taquik-v2 .comprarCarrito,
+    body.taquik-v2 .tq-sesion,
+    body.taquik-v2 .tq-butaca-opcion,
+    body.taquik-v2 .tq-quitar,
+    body.taquik-v2 .PreTicketInputs button {
+        transition: none;
+    }
+
+    body.taquik-v2 .carrito-borrar.tq-btn:hover,
+    body.taquik-v2 .comprarCarrito:hover,
+    body.taquik-v2 .tq-sesion:hover {
+        transform: none;
+    }
+}
+
+/* ==========================================================================
+   AJUSTES DEL CARRITO · BARRA GUARDADA ARRIBA + MENOS REDONDEO
+   La barra minimizada se queda arriba a la derecha, debajo de la cabecera.
+   El carrito abierto conserva su posición centrada.
+   ========================================================================== */
+
+/* --- Barra guardada: arriba a la derecha --- */
+body.taquik-v2 .carrito.minimizado {
+    left: auto;
+    right: 18px;
+    top: calc(var(--header-offset, 96px) + 12px);
+    bottom: auto;
+    margin: 0;
+    width: min(520px, calc(100vw - 36px));
+    border-radius: 6px;
+    animation: tq-dock-top 0.2s var(--tq-ease);
+}
+
+@keyframes tq-dock-top {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* --- Apertura: el panel vuelve al centro y cae suavemente hacia abajo --- */
+body.taquik-v2 .carrito:not(.minimizado) {
+    animation: none;
+}
+
+body.taquik-v2 .carrito:not(.minimizado).tq-abriendo {
+    animation: tq-drop-down 0.26s var(--tq-ease);
+}
+
+@keyframes tq-drop-down {
+    from { opacity: 0; transform: translateY(-16px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* El carrito abierto siempre se centra, aunque se guarde a la derecha. */
+@media (min-width: 701px) {
+    body.taquik-v2 .carrito:not(.minimizado) {
+        left: 0;
+        right: 0;
+        margin-left: auto;
+        margin-right: auto;
+    }
+}
+
+/* Fuera la lucecita del título. */
+body.taquik-v2 .carrito.minimizado .carrito-cabecera h2::before {
+    content: none;
+    display: none;
+}
+
+/* --- Menos redondeo y menos brillo --- */
+body.taquik-v2 .carrito {
+    border-radius: 8px;
+    background: linear-gradient(180deg, #0D1A2E 0%, #0A1424 100%);
+}
+
+body.taquik-v2 .carrito-borrar.tq-btn {
+    border-radius: 4px;
+}
+
+body.taquik-v2 .PreTicket {
+    border-radius: 6px;
+}
+
+body.taquik-v2 .imgPreTicket {
+    border-radius: 3px;
+}
+
+body.taquik-v2 .tq-sesion {
+    border-radius: 4px;
+}
+
+body.taquik-v2 .tq-butaca-opcion {
+    border-radius: 4px;
+}
+
+body.taquik-v2 .PreTicketInputs button,
+body.taquik-v2 .cantidadTicket {
+    border-radius: 4px;
+}
+
+body.taquik-v2 .tq-quitar {
+    border-radius: 4px;
+}
+
+body.taquik-v2 .tq-carrito-resumen {
+    border-radius: 4px;
+}
+
+body.taquik-v2 .comprarCarrito {
+    border-radius: 4px;
+    background: var(--tq-orange);
+    box-shadow: 0 10px 22px rgba(2, 6, 16, 0.35);
+}
+
+body.taquik-v2 .comprarCarrito:hover {
+    background: var(--tq-amber);
+    box-shadow: 0 14px 26px rgba(2, 6, 16, 0.4);
+}
+
+body.taquik-v2 .carrito-borrar.tq-btn.tq-btn-guardar,
+body.taquik-v2 .carrito.minimizado .tq-btn-guardar {
+    box-shadow: none;
+}
+
+/* Móvil: barra superior a todo el ancho. */
+@media (max-width: 700px) {
+    body.taquik-v2 .carrito.minimizado {
+        left: 12px;
+        right: 12px;
+        top: calc(var(--header-offset, 96px) + 8px);
+        width: auto;
+    }
+}
+
+@media (max-width: 480px) {
+    body.taquik-v2 .carrito.minimizado {
+        left: 10px;
+        right: 10px;
+        border-radius: 6px;
+    }
+}
+
+/* La cabecera compacta móvil conserva el logo y el padding pequeños: si
+   creciera, pasaría a tres filas y la barra guardada taparía la navegación. */
+@media (max-width: 600px) {
+    body.taquik-v2 .main-header.scrolled {
+        padding: 12px 16px !important;
+    }
+    body.taquik-v2 .main-header.scrolled .logo-container img { height: 44px; }
+    body.taquik-v2 .main-header.scrolled .logo-word b { font-size: 26px; }
+}
+
+@media (max-width: 480px) {
+    body.taquik-v2 .main-header.scrolled {
+        padding: 10px 12px !important;
+    }
+    body.taquik-v2 .main-header.scrolled .logo-container img { height: 40px; }
+    body.taquik-v2 .main-header.scrolled .logo-word b { font-size: 24px; }
+}
+
+@media (max-width: 340px) {
+    body.taquik-v2 .main-header.scrolled {
+        padding: 8px 10px !important;
+    }
+    body.taquik-v2 .main-header.scrolled .logo-container img { height: 36px; }
+    body.taquik-v2 .main-header.scrolled .logo-word b { font-size: 22px; }
+}
+
+/* Sin movimiento: la apertura no anima. */
+@media (prefers-reduced-motion: reduce) {
+    body.taquik-v2 .carrito:not(.minimizado).tq-abriendo {
+        animation: none;
+    }
+}
+
+/* ==========================================================================
+   BOTÓN DE CARRITO EN LA CABECERA
+   Naranja con el carrito cerrado; gris cuando el panel está abierto.
+   ========================================================================== */
+
+body.taquik-v2 .main-header .btn-carrito {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    flex: 0 0 auto;
+    min-height: 52px;
+    padding: 13px 20px;
+    border: 1px solid var(--tq-orange);
+    border-radius: 4px;
+    background: var(--tq-orange);
+    color: #0F172A;
+    font-family: var(--tq-display);
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+        background-color 0.2s var(--tq-ease),
+        border-color 0.2s var(--tq-ease),
+        color 0.2s var(--tq-ease);
+}
+
+body.taquik-v2 .main-header .btn-carrito:hover {
+    background: var(--tq-amber);
+    border-color: var(--tq-amber);
+    color: #0F172A;
+    transform: none;
+    box-shadow: none;
+}
+
+/* Abierto: gris, para indicar que el panel ya está en pantalla. */
+body.taquik-v2 .main-header .btn-carrito[aria-expanded="true"] {
+    background: #64748B;
+    border-color: #94A3B8;
+    color: #F8FAFC;
+}
+
+body.taquik-v2 .main-header .btn-carrito[aria-expanded="true"]:hover {
+    background: #7C8DA3;
+    border-color: #CBD5E1;
+    color: #FFFFFF;
+}
+
+body.taquik-v2 .btn-carrito-icono {
+    width: 22px;
+    height: 22px;
+    flex: none;
+}
+
+body.taquik-v2 .btn-carrito-contador {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: #0F172A;
+    color: var(--tq-amber);
+    font-family: var(--tq-body);
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: 0;
+}
+
+body.taquik-v2 .btn-carrito-contador[hidden] {
+    display: none;
+}
+
+/* Cabecera compacta al hacer scroll. */
+body.taquik-v2 .main-header.scrolled .btn-carrito {
+    min-height: 44px;
+    padding: 9px 15px;
+    font-size: 13px;
+}
+
+body.taquik-v2 .main-header.scrolled .btn-carrito-icono {
+    width: 20px;
+    height: 20px;
+}
+
+/* Admin: texto en escritorio; en móvil pasa a icono para no romper la fila. */
+body.taquik-v2 .admin-icono {
+    display: none;
+    width: 18px;
+    height: 18px;
+    flex: none;
+}
+
+/* Móvil: solo icono, con el contador en la esquina. */
+@media (max-width: 700px) {
+    body.taquik-v2 .main-header .btn-carrito,
+    body.taquik-v2 .main-header.scrolled .btn-carrito {
+        width: 46px;
+        min-height: 46px;
+        padding: 0;
+        gap: 0;
+    }
+
+    body.taquik-v2 .btn-carrito-texto {
+        display: none;
+    }
+
+    body.taquik-v2 .btn-carrito-contador {
+        position: absolute;
+        top: -7px;
+        right: -7px;
+        min-width: 19px;
+        height: 19px;
+        padding: 0 5px;
+        border: 2px solid #0F172A;
+        font-size: 10.5px;
+    }
+}
+
+@media (max-width: 480px) {
+    body.taquik-v2 .main-header .btn-carrito,
+    body.taquik-v2 .main-header.scrolled .btn-carrito {
+        width: 42px;
+        min-height: 42px;
+    }
+
+    body.taquik-v2 .btn-carrito-icono {
+        width: 20px;
+        height: 20px;
+    }
+
+    body.taquik-v2 .btn-carrito-contador {
+        top: -6px;
+        right: -6px;
+        min-width: 18px;
+        height: 18px;
+        font-size: 10px;
+    }
+
+    /* La cabecera cabe en dos filas: logo + acciones y navegación debajo.
+       El logo se escala con el ancho para dejar sitio a Tickets, nombre,
+       Admin y carrito sin saltar a una tercera fila. */
+    body.taquik-v2 .main-header {
+        column-gap: 6px;
+        padding: 8px 10px;
+    }
+
+    body.taquik-v2 .logo-container img,
+    body.taquik-v2 .main-header.scrolled .logo-container img {
+        height: clamp(28px, 7vw, 40px);
+    }
+
+    body.taquik-v2 .logo-word b,
+    body.taquik-v2 .main-header.scrolled .logo-word b {
+        font-size: clamp(18px, 4.5vw, 24px);
+    }
+
+    body.taquik-v2 .user-actions {
+        gap: 5px;
+    }
+
+    body.taquik-v2 .main-header .btn-tickets {
+        min-height: 38px;
+        padding: 6px 7px;
+        font-size: 10px;
+        letter-spacing: 0.03em;
+    }
+
+    body.taquik-v2 #user-nombre {
+        max-width: 52px;
+        min-height: 38px;
+        padding: 7px 5px;
+        font-size: 11px;
+    }
+
+    body.taquik-v2 #admin-pannel:not([hidden]) {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 38px;
+        min-width: 38px;
+        min-height: 38px;
+        padding: 0;
+        border-radius: 4px;
+    }
+
+    body.taquik-v2 #admin-pannel .admin-texto { display: none; }
+
+    body.taquik-v2 #admin-pannel .admin-icono {
+        display: block;
+        width: 17px;
+        height: 17px;
+    }
+}
+
+@media (max-width: 360px) {
+    body.taquik-v2 .logo-container img { height: 24px; }
+    body.taquik-v2 .logo-word b { font-size: 14px; }
+
+    body.taquik-v2 .main-header.scrolled .logo-container img { height: 26px; }
+    body.taquik-v2 .main-header.scrolled .logo-word b { font-size: 15px; }
+
+    body.taquik-v2 .main-header .btn-tickets {
+        padding: 6px;
+        font-size: 9px;
+    }
+
+    body.taquik-v2 #user-nombre {
+        max-width: 44px;
+        padding: 6px 4px;
+        font-size: 10px;
+    }
+}
+
+@media (max-width: 340px) {
+    body.taquik-v2 .main-header .btn-carrito,
+    body.taquik-v2 .main-header.scrolled .btn-carrito {
+        width: 38px;
+        min-height: 38px;
+    }
+
+    body.taquik-v2 #admin-pannel:not([hidden]) {
+        width: 36px;
+        min-width: 36px;
+        min-height: 36px;
+    }
+
+    body.taquik-v2 .main-header.scrolled .logo-container img { height: 24px; }
+    body.taquik-v2 .main-header.scrolled .logo-word b { font-size: 14px; }
+}

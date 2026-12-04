@@ -240,17 +240,20 @@ async function cerrarCarrito() {
 }
 
 
-// Minimizar / restaurar el carrito (solo queda visible la cabecera)
-function minimizarCarrito() {
+// Guardar el carrito: oculta el panel sin borrar las entradas. Se reabre
+// desde el botón de carrito de la cabecera.
+function guardarCarrito() {
+    ocultarCarrito();
+}
+
+// Botón de la cabecera: abre el carrito o lo guarda si ya está abierto.
+function alternarCarrito() {
     const carrito = document.querySelector(".carrito");
-    const boton = document.getElementById("btn-minimizar");
-    carrito.classList.toggle("minimizado");
-    if (carrito.classList.contains("minimizado")) {
-        boton.innerHTML = "&#9660;";
-        boton.setAttribute("aria-label", "Restaurar");
+    if (!carrito) return;
+    if (carrito.hidden) {
+        abrirCarrito();
     } else {
-        boton.innerHTML = "&minus;";
-        boton.setAttribute("aria-label", "Minimizar");
+        guardarCarrito();
     }
 }
 
@@ -258,6 +261,7 @@ function abrirCarrito() {
     document.querySelector(".carrito").hidden = false;
     // Desplaza el contenido principal a la izquierda para dejar sitio al carrito
     document.body.classList.add("carrito-abierto");
+    actualizarBotonCarrito();
 }
 
 // Deja el contenido exactamente como estaba al cargar la página
@@ -272,6 +276,35 @@ function restaurarPosicionPrincipal() {
 function ocultarCarrito() {
     document.querySelector(".carrito").hidden = true;
     restaurarPosicionPrincipal();
+    actualizarBotonCarrito();
+}
+
+// Sincroniza el botón de la cabecera: naranja cerrado, gris abierto y
+// contador de entradas.
+function actualizarBotonCarrito() {
+    const carrito = document.querySelector(".carrito");
+    const boton = document.getElementById("btn-carrito");
+    if (!carrito || !boton) return;
+
+    const abierto = !carrito.hidden;
+    boton.setAttribute("aria-expanded", abierto ? "true" : "false");
+
+    let entradas = 0;
+    document.querySelectorAll(".PreTicket .cantidadTicket").forEach(function (cantidad) {
+        entradas += Number(cantidad.textContent) || 0;
+    });
+
+    const contador = document.getElementById("btn-carrito-contador");
+    if (contador) {
+        contador.textContent = entradas > 99 ? "99+" : String(entradas);
+        contador.hidden = entradas === 0;
+    }
+
+    let etiqueta = abierto ? "Cerrar carrito" : "Abrir carrito";
+    if (entradas) {
+        etiqueta += ", " + entradas + (entradas === 1 ? " entrada" : " entradas");
+    }
+    boton.setAttribute("aria-label", etiqueta);
 }
 
 // Si el carrito se oculta por cualquier motivo, se restaura la posición original
@@ -281,6 +314,7 @@ if (carritoPrincipal) {
         if (carritoPrincipal.hidden) {
             restaurarPosicionPrincipal();
         }
+        actualizarBotonCarrito();
     }).observe(carritoPrincipal, { attributes: true, attributeFilter: ["hidden"] });
 }
 /*
@@ -1478,5 +1512,924 @@ async function comprarEntradas(sesionId, seleccion, cantidad, butacaIds) {
         return false;
     }
 }
+
+/* ==========================================================================
+   CARRITO · SELECTOR VISUAL DE SESIONES
+   Mejora progresiva: los <select> originales siguen siendo la fuente de
+   verdad para script.js; encima se pinta un selector grande y accesible.
+   ========================================================================== */
+
+(function () {
+    "use strict";
+
+    var DIAS_CORTOS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+    var MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+
+    function claveLocal(fecha) {
+        var anio = fecha.getFullYear();
+        var mes = String(fecha.getMonth() + 1).padStart(2, "0");
+        var dia = String(fecha.getDate()).padStart(2, "0");
+        return anio + "-" + mes + "-" + dia;
+    }
+
+    var TQ_HOY = claveLocal(new Date());
+    var fechaManana = new Date();
+    fechaManana.setDate(fechaManana.getDate() + 1);
+    var TQ_MANANA = claveLocal(fechaManana);
+
+    function claveDeSesion(valor) {
+        return String(valor || "").slice(0, 10);
+    }
+
+    function horaDeSesion(valor) {
+        return String(valor || "").slice(11, 16);
+    }
+
+    function etiquetaDia(clave) {
+        var fecha = new Date(clave + "T00:00:00");
+        if (isNaN(fecha.getTime())) return clave;
+        var texto = DIAS_CORTOS[fecha.getDay()] + " " + fecha.getDate() + " " + MESES_CORTOS[fecha.getMonth()];
+        if (clave === TQ_HOY) return "Hoy · " + texto;
+        if (clave === TQ_MANANA) return "Mañana · " + texto;
+        return texto.charAt(0).toUpperCase() + texto.slice(1);
+    }
+
+    function formatearPrecio(valor) {
+        var numero = Number(valor);
+        if (!isFinite(numero)) numero = 0;
+        return numero.toFixed(2).replace(".", ",") + " €";
+    }
+
+    function textoTotalCarrito() {
+        var totalP = document.querySelector(".precioTotalCarrito p");
+        if (!totalP) return "0,00 €";
+        var texto = totalP.textContent.replace(/^Total:\s*/, "").trim();
+        // script.js pinta "7,00€"; aquí se añade el espacio que falta.
+        if (texto.indexOf("€") !== -1 && texto.indexOf(" €") === -1) {
+            texto = texto.replace("€", " €");
+        }
+        return texto || "0,00 €";
+    }
+
+    function actualizarResumenPago() {
+        var entradas = 0;
+        var tipos = {};
+        Array.prototype.forEach.call(document.querySelectorAll(".PreTicket"), function (ticket) {
+            var cantidad = ticket.querySelector(".cantidadTicket");
+            entradas += Number(cantidad ? cantidad.textContent : 0) || 0;
+            var tipo = ticket.querySelector(".tipoButaca");
+            if (tipo) tipos[tipo.value] = true;
+        });
+
+        var textoEntradas = entradas + (entradas === 1 ? " entrada" : " entradas");
+
+        var resumen = document.querySelector(".tq-resumen-pago");
+        if (resumen) {
+            if (!entradas) {
+                resumen.textContent = "Tu carrito está vacío";
+            } else {
+                var texto = textoEntradas;
+                var claves = Object.keys(tipos);
+                if (claves.length === 1) {
+                    texto += " · Butaca " + claves[0].toLowerCase();
+                }
+                resumen.textContent = texto;
+            }
+        }
+
+        // Resumen de la barra guardada: "N entradas · total".
+        var compacto = document.querySelector(".tq-carrito-resumen");
+        if (compacto) {
+            compacto.textContent = entradas
+                ? textoEntradas + " · " + textoTotalCarrito()
+                : "0 entradas · 0,00 €";
+        }
+
+        // El contador del botón de la cabecera sigue el mismo recuento.
+        actualizarBotonCarrito();
+    }
+
+    function actualizarLinea(ticket) {
+        var selectHora = ticket.querySelector(".selectHora");
+        var tipoButaca = ticket.querySelector(".tipoButaca");
+        var cantidadTicket = ticket.querySelector(".cantidadTicket");
+        var salida = ticket.querySelector(".tq-linea-precio");
+        if (!selectHora || !tipoButaca || !cantidadTicket || !salida) return;
+
+        var opcion = selectHora.selectedOptions[0];
+        if (!opcion) {
+            salida.textContent = "Sin sesión";
+            actualizarResumenPago();
+            return;
+        }
+
+        var precio = Number(tipoButaca.value === "Elegida" ? opcion.dataset.elegida : opcion.dataset.aleatoria);
+        if (!isFinite(precio)) precio = 0;
+        var cantidad = Number(cantidadTicket.textContent) || 0;
+        salida.textContent = cantidad + " × " + formatearPrecio(precio) + " = " + formatearPrecio(precio * cantidad);
+        actualizarResumenPago();
+    }
+
+    function marcarSesionActiva(ticket) {
+        var activa = ticket.dataset.tqSesion || "";
+        Array.prototype.forEach.call(ticket.querySelectorAll(".tq-sesion"), function (tarjeta) {
+            var esActiva = tarjeta.dataset.sesionId === activa;
+            tarjeta.classList.toggle("activa", esActiva);
+            tarjeta.setAttribute("aria-pressed", esActiva ? "true" : "false");
+        });
+    }
+
+    function actualizarPreciosTarjetas(ticket) {
+        var tipoButaca = ticket.querySelector(".tipoButaca");
+        var tipo = tipoButaca ? tipoButaca.value : "Aleatoria";
+        Array.prototype.forEach.call(ticket.querySelectorAll(".tq-sesion"), function (tarjeta) {
+            var precio = tarjeta.querySelector(".tq-sesion-precio");
+            if (!precio) return;
+            var valor = tipo === "Elegida" ? tarjeta.dataset.elegida : tarjeta.dataset.aleatoria;
+            precio.textContent = formatearPrecio(valor);
+        });
+    }
+
+    function actualizarControlButaca(ticket) {
+        var tipoButaca = ticket.querySelector(".tipoButaca");
+        if (!tipoButaca) return;
+        var selectHora = ticket.querySelector(".selectHora");
+        var opcion = selectHora ? selectHora.selectedOptions[0] : null;
+        var aleatoria = opcion ? opcion.dataset.aleatoria : "";
+        var elegida = opcion ? opcion.dataset.elegida : "";
+
+        Array.prototype.forEach.call(ticket.querySelectorAll(".tq-butaca-opcion"), function (boton) {
+            var activo = boton.dataset.tipo === tipoButaca.value;
+            boton.classList.toggle("activa", activo);
+            boton.setAttribute("aria-pressed", activo ? "true" : "false");
+            var precio = boton.querySelector(".tq-butaca-precio");
+            if (precio) {
+                precio.textContent = formatearPrecio(boton.dataset.tipo === "Elegida" ? elegida : aleatoria);
+            }
+        });
+    }
+
+    function sincronizarSesion(ticket, sesion) {
+        var selectSala = ticket.querySelector(".selectSala");
+        var selectFecha = ticket.querySelector(".selectFecha");
+        var selectHora = ticket.querySelector(".selectHora");
+        if (!selectSala || !selectFecha || !selectHora) return;
+
+        // Los desplegables originales siguen siendo la fuente de verdad:
+        // se actualizan y se avisa a la lógica de script.js con change.
+        selectSala.value = String(sesion.sala_id);
+        selectSala.dispatchEvent(new Event("change", { bubbles: true }));
+
+        selectFecha.value = claveDeSesion(sesion.fecha_hora);
+        selectFecha.dispatchEvent(new Event("change", { bubbles: true }));
+
+        selectHora.value = String(sesion.sesion_id);
+        selectHora.dispatchEvent(new Event("change", { bubbles: true }));
+
+        ticket.dataset.tqSesion = String(sesion.sesion_id);
+        marcarSesionActiva(ticket);
+        actualizarControlButaca(ticket);
+        actualizarPreciosTarjetas(ticket);
+        actualizarLinea(ticket);
+    }
+
+    function crearTarjetaSesion(ticket, sesion) {
+        var boton = document.createElement("button");
+        boton.type = "button";
+        boton.className = "tq-sesion";
+        boton.dataset.sesionId = String(sesion.sesion_id);
+        boton.dataset.aleatoria = sesion.precio_aleatorio;
+        boton.dataset.elegida = sesion.precio_elegido;
+        boton.setAttribute("aria-pressed", "false");
+
+        var fecha = document.createElement("span");
+        fecha.className = "tq-sesion-fecha";
+        fecha.textContent = etiquetaDia(claveDeSesion(sesion.fecha_hora));
+
+        var hora = document.createElement("span");
+        hora.className = "tq-sesion-hora";
+        hora.textContent = horaDeSesion(sesion.fecha_hora);
+
+        var sala = document.createElement("span");
+        sala.className = "tq-sesion-sala";
+        sala.textContent = (sesion.sala || "Sala " + sesion.sala_id) + " · " + (sesion.tipo || "Sesión");
+
+        var precio = document.createElement("span");
+        precio.className = "tq-sesion-precio";
+        precio.textContent = formatearPrecio(sesion.precio_aleatorio);
+
+        boton.append(fecha, hora, sala, precio);
+        boton.setAttribute(
+            "aria-label",
+            fecha.textContent + " a las " + hora.textContent + ", " + sala.textContent + ", " + precio.textContent
+        );
+
+        boton.addEventListener("click", function () {
+            sincronizarSesion(ticket, sesion);
+        });
+
+        return boton;
+    }
+
+    function pintarSesiones(ticket, sesiones) {
+        var contenedor = ticket.querySelector(".tq-sesiones");
+        if (!contenedor) return;
+
+        contenedor.textContent = "";
+
+        var cabecera = document.createElement("div");
+        cabecera.className = "tq-sesiones-cabecera";
+
+        var titulo = document.createElement("p");
+        titulo.className = "tq-sesiones-titulo";
+        titulo.textContent = "Elige tu sesión";
+
+        var cuenta = document.createElement("span");
+        cuenta.className = "tq-sesiones-cuenta";
+        cuenta.textContent = sesiones.length + (sesiones.length === 1 ? " sesión" : " sesiones");
+
+        cabecera.append(titulo, cuenta);
+
+        var grid = document.createElement("div");
+        grid.className = "tq-sesiones-grid";
+        sesiones.forEach(function (sesion) {
+            grid.appendChild(crearTarjetaSesion(ticket, sesion));
+        });
+
+        contenedor.append(cabecera, grid);
+
+        if (sesiones.length) {
+            // La primera sesión disponible queda seleccionada por defecto.
+            sincronizarSesion(ticket, sesiones[0]);
+        } else {
+            var aviso = document.createElement("p");
+            aviso.className = "tq-sesiones-aviso";
+            aviso.textContent = "No hay sesiones disponibles para esta película.";
+            contenedor.appendChild(aviso);
+        }
+    }
+
+    async function cargarSesionesTicket(ticket) {
+        var contenedor = ticket.querySelector(".tq-sesiones");
+        var nombre = ticket.querySelector(".PreTicketNombre");
+        if (!contenedor || !nombre) return;
+
+        try {
+            var respId = await fetch("http://localhost:8080/api/getidpeli/" + encodeURIComponent(nombre.textContent.trim()));
+            if (!respId.ok) throw new Error("id " + respId.status);
+            var id = (await respId.text()).trim();
+
+            var respSesiones = await fetch("http://localhost:8080/api/getsesiones/" + encodeURIComponent(id));
+            if (!respSesiones.ok) throw new Error("sesiones " + respSesiones.status);
+            var sesiones = await respSesiones.json();
+            if (!Array.isArray(sesiones)) sesiones = [];
+
+            var ahora = Date.now();
+            var disponibles = sesiones.filter(function (sesion) {
+                var momento = new Date(sesion.fecha_hora).getTime();
+                return isNaN(momento) || momento >= ahora;
+            });
+
+            // Si no queda ninguna futura, se muestran todas para no dejar la compra sin opciones.
+            if (!disponibles.length) disponibles = sesiones;
+
+            disponibles.sort(function (a, b) {
+                return String(a.fecha_hora).localeCompare(String(b.fecha_hora));
+            });
+
+            pintarSesiones(ticket, disponibles);
+        } catch (error) {
+            var nativos = ticket.querySelector(".sesionSelectores");
+            if (nativos) nativos.hidden = false;
+            contenedor.textContent = "";
+            var aviso = document.createElement("p");
+            aviso.className = "tq-sesiones-aviso";
+            aviso.textContent = "No se pudieron cargar todas las sesiones. Usa los desplegables de sala, fecha y hora.";
+            contenedor.appendChild(aviso);
+        }
+    }
+
+    function crearControlButaca(ticket) {
+        var tipoButaca = ticket.querySelector(".tipoButaca");
+        if (!tipoButaca) return null;
+
+        tipoButaca.hidden = true;
+
+        var contenedor = document.createElement("div");
+        contenedor.className = "tq-butaca";
+
+        var titulo = document.createElement("p");
+        titulo.className = "tq-butaca-titulo";
+        titulo.textContent = "Tipo de butaca";
+
+        var grupo = document.createElement("div");
+        grupo.className = "tq-butaca-opciones";
+        grupo.setAttribute("role", "group");
+        grupo.setAttribute("aria-label", "Tipo de butaca");
+
+        ["Aleatoria", "Elegida"].forEach(function (tipo) {
+            var boton = document.createElement("button");
+            boton.type = "button";
+            boton.className = "tq-butaca-opcion";
+            boton.dataset.tipo = tipo;
+            boton.setAttribute("aria-pressed", tipoButaca.value === tipo ? "true" : "false");
+            boton.classList.toggle("activa", tipoButaca.value === tipo);
+
+            var nombre = document.createElement("span");
+            nombre.className = "tq-butaca-nombre";
+            nombre.textContent = tipo;
+
+            var precio = document.createElement("span");
+            precio.className = "tq-butaca-precio";
+            precio.textContent = "";
+
+            boton.append(nombre, precio);
+            boton.addEventListener("click", function () {
+                if (tipoButaca.value === tipo) return;
+                tipoButaca.value = tipo;
+                tipoButaca.dispatchEvent(new Event("change", { bubbles: true }));
+                actualizarControlButaca(ticket);
+                actualizarPreciosTarjetas(ticket);
+                actualizarLinea(ticket);
+            });
+
+            grupo.appendChild(boton);
+        });
+
+        var ayuda = document.createElement("p");
+        ayuda.className = "tq-butaca-ayuda";
+        ayuda.textContent = "Aleatoria: te asignamos la butaca. Elegida: tú eliges el asiento.";
+
+        contenedor.append(titulo, grupo, ayuda);
+        return contenedor;
+    }
+
+    function crearLineaPrecio(ticket) {
+        var linea = document.createElement("div");
+        linea.className = "tq-linea";
+
+        var precio = document.createElement("p");
+        precio.className = "tq-linea-precio";
+        precio.textContent = "0,00 €";
+
+        var quitar = document.createElement("button");
+        quitar.type = "button";
+        quitar.className = "tq-quitar";
+        quitar.textContent = "Quitar";
+        quitar.setAttribute("aria-label", "Quitar esta entrada del carrito");
+
+        quitar.addEventListener("click", function () {
+            ticket.remove();
+            if (!document.querySelector(".PreTicket")) {
+                if (typeof window.ocultarCarrito === "function") window.ocultarCarrito();
+            } else if (typeof window.actualizarTotal === "function") {
+                window.actualizarTotal();
+            }
+            actualizarResumenPago();
+        });
+
+        linea.append(precio, quitar);
+        return linea;
+    }
+
+    function prepararTicket(ticket) {
+        if (!ticket || ticket.dataset.tqCarrito === "true") return;
+        ticket.dataset.tqCarrito = "true";
+
+        var sesionSelectores = ticket.querySelector(".sesionSelectores");
+        if (sesionSelectores) sesionSelectores.hidden = true;
+
+        var objeto = ticket.querySelector(".Object");
+        var inputs = ticket.querySelector(".PreTicketInputs");
+
+        // El título de la película ya está al lado: el póster es decorativo.
+        var poster = ticket.querySelector(".imgPreTicket");
+        if (poster) {
+            poster.alt = "";
+            poster.decoding = "async";
+        }
+
+        // Selector visual con todas las sesiones de la película
+        var contenedorSesiones = document.createElement("div");
+        contenedorSesiones.className = "tq-sesiones";
+        var cargando = document.createElement("p");
+        cargando.className = "tq-sesiones-cargando";
+        cargando.setAttribute("role", "status");
+        cargando.textContent = "Cargando sesiones…";
+        contenedorSesiones.appendChild(cargando);
+        ticket.appendChild(contenedorSesiones);
+
+        // Tipo de butaca con dos botones grandes
+        var controlButaca = crearControlButaca(ticket);
+        if (controlButaca) ticket.appendChild(controlButaca);
+
+        // La cantidad pasa a ocupar todo el ancho del ticket
+        if (objeto && inputs) {
+            ticket.appendChild(inputs);
+        }
+
+        if (inputs) {
+            var menos = inputs.querySelector(".Menos");
+            var mas = inputs.querySelector(".Mas");
+            var cantidad = inputs.querySelector(".cantidadTicket");
+
+            if (menos) {
+                menos.setAttribute("aria-label", "Quitar una entrada");
+                if (!inputs.querySelector(".tq-cantidad-label")) {
+                    var etiqueta = document.createElement("span");
+                    etiqueta.className = "tq-cantidad-label";
+                    etiqueta.textContent = "Entradas";
+                    inputs.insertBefore(etiqueta, menos);
+                }
+                menos.addEventListener("click", function () {
+                    actualizarLinea(ticket);
+                });
+            }
+
+            if (mas) {
+                mas.setAttribute("aria-label", "Añadir una entrada");
+                mas.addEventListener("click", function () {
+                    actualizarLinea(ticket);
+                });
+            }
+
+            if (cantidad) {
+                cantidad.setAttribute("aria-live", "polite");
+                new MutationObserver(function () {
+                    actualizarLinea(ticket);
+                }).observe(cantidad, { childList: true, characterData: true, subtree: true });
+            }
+        }
+
+        ticket.appendChild(crearLineaPrecio(ticket));
+
+        var selectHora = ticket.querySelector(".selectHora");
+        if (selectHora) {
+            selectHora.addEventListener("change", function () {
+                ticket.dataset.tqSesion = selectHora.value;
+                marcarSesionActiva(ticket);
+                actualizarControlButaca(ticket);
+                actualizarPreciosTarjetas(ticket);
+                actualizarLinea(ticket);
+            });
+        }
+
+        var tipoButaca = ticket.querySelector(".tipoButaca");
+        if (tipoButaca) {
+            tipoButaca.addEventListener("change", function () {
+                actualizarControlButaca(ticket);
+                actualizarPreciosTarjetas(ticket);
+                actualizarLinea(ticket);
+            });
+        }
+
+        actualizarControlButaca(ticket);
+        actualizarLinea(ticket);
+        cargarSesionesTicket(ticket);
+    }
+
+    function prepararPago() {
+        var pie = document.querySelector(".precioTotalCarrito");
+        if (!pie) return;
+
+        if (!pie.querySelector(".tq-resumen-pago")) {
+            var resumen = document.createElement("div");
+            resumen.className = "tq-resumen-pago";
+            var total = pie.querySelector("p");
+            if (total) {
+                pie.insertBefore(resumen, total);
+            } else {
+                pie.insertBefore(resumen, pie.firstChild);
+            }
+        }
+
+        var cabecera = document.querySelector(".carrito-cabecera > div");
+        if (cabecera && !cabecera.querySelector(".tq-carrito-resumen")) {
+            var compacto = document.createElement("span");
+            compacto.className = "tq-carrito-resumen";
+            compacto.setAttribute("aria-live", "polite");
+            var sub = cabecera.querySelector(".carrito-sub");
+            if (sub) {
+                cabecera.insertBefore(compacto, sub.nextSibling);
+            } else {
+                cabecera.appendChild(compacto);
+            }
+        }
+
+        if (!pie.querySelector(".tq-pago-nota")) {
+            var nota = document.createElement("div");
+            nota.className = "tq-pago-nota";
+            nota.textContent = "Pago seguro · Recibirás tus entradas por email";
+            pie.appendChild(nota);
+        }
+
+        var totalP = pie.querySelector("p");
+        var boton = pie.querySelector(".comprarCarrito");
+        if (totalP && boton && !boton.dataset.tqPago) {
+            boton.dataset.tqPago = "true";
+            totalP.setAttribute("aria-live", "polite");
+            totalP.setAttribute("aria-atomic", "true");
+            var actualizarBoton = function () {
+                var texto = totalP.textContent;
+                // script.js pinta "7,00€"; aquí se añade el espacio que falta.
+                if (texto.indexOf("€") !== -1 && texto.indexOf(" €") === -1) {
+                    totalP.textContent = texto.replace("€", " €");
+                    return;
+                }
+                var limpio = texto.replace(/^Total:\s*/, "").trim();
+                boton.textContent = limpio ? "Pagar " + limpio : "Realizar pago";
+            };
+            new MutationObserver(function () {
+                actualizarBoton();
+                actualizarResumenPago();
+            }).observe(totalP, {
+                childList: true,
+                characterData: true,
+                subtree: true
+            });
+            actualizarBoton();
+        }
+
+        // El total también cambia al tocar + / −; este observador mantiene
+        // sincronizado el resumen de la barra guardada.
+        if (totalP && !totalP.dataset.tqResumenObservado) {
+            totalP.dataset.tqResumenObservado = "true";
+            new MutationObserver(actualizarResumenPago).observe(totalP, {
+                childList: true,
+                characterData: true,
+                subtree: true
+            });
+        }
+    }
+
+    function observarCarrito() {
+        var lista = document.querySelector(".carrito-lista");
+        if (!lista) return;
+
+        prepararPago();
+
+        new MutationObserver(function (mutaciones) {
+            Array.prototype.forEach.call(mutaciones, function (mutacion) {
+                Array.prototype.forEach.call(mutacion.addedNodes, function (nodo) {
+                    if (nodo.nodeType === 1 && nodo.classList.contains("PreTicket")) {
+                        prepararTicket(nodo);
+                    }
+                });
+            });
+            actualizarResumenPago();
+        }).observe(lista, { childList: true, subtree: true, characterData: true });
+
+        Array.prototype.forEach.call(lista.querySelectorAll(".PreTicket"), prepararTicket);
+        actualizarResumenPago();
+    }
+
+    /* ---------- Animación de apertura ---------- */
+
+    // Reinicia la animación de apertura aunque se abra varias veces seguidas.
+    function animarApertura(carrito) {
+        if (!carrito) return;
+        carrito.classList.remove("tq-abriendo");
+        void carrito.offsetWidth;
+        carrito.classList.add("tq-abriendo");
+    }
+
+    // La lógica del carrito conserva sus funciones; solo se añade la
+    // animación de bajada cada vez que el panel pasa de oculto a visible.
+    function envolverCarrito() {
+        if (typeof window.abrirCarrito === "function") {
+            var abrirOriginal = window.abrirCarrito;
+            window.abrirCarrito = function () {
+                var carrito = document.querySelector(".carrito");
+                var estabaOculto = carrito && carrito.hidden;
+                abrirOriginal();
+                if (carrito && estabaOculto) animarApertura(carrito);
+            };
+        }
+    }
+
+    envolverCarrito();
+    actualizarBotonCarrito();
+    observarCarrito();
+
+    // Quita la clase al terminar para no dejar la animación colgada.
+    var carritoAnimado = document.querySelector(".carrito");
+    if (carritoAnimado) {
+        carritoAnimado.addEventListener("animationend", function (evento) {
+            if (evento.animationName === "tq-drop-down") {
+                carritoAnimado.classList.remove("tq-abriendo");
+            }
+        });
+    }
+})();
+
+/* ==========================================================================
+   VISTAS V3 · UNA SECCIÓN A LA VEZ + DETALLES DE SESIONES Y SALAS
+   Portado de la maqueta aprobada. No toca la lógica de compra: solo
+   navegación por hash, estado del menú y pequeños detalles visuales.
+   ========================================================================== */
+(function () {
+    "use strict";
+
+    var VISTAS = ["eventos", "sesiones", "salas", "informacion"];
+
+    var TITULOS = {
+        eventos: "Cartelera",
+        sesiones: "Sesiones",
+        salas: "Salas",
+        informacion: "Información"
+    };
+
+    var TITULO_BASE = "Taquik - Tu página de tickets favorita";
+
+    /* ---------- Fechas ---------- */
+
+    var MESES = {
+        enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6,
+        julio: 7, agosto: 8, septiembre: 9, setiembre: 9, octubre: 10,
+        noviembre: 11, diciembre: 12
+    };
+
+    function dosDigitos(n) {
+        return String(n).padStart(2, "0");
+    }
+
+    function claveHoy() {
+        try {
+            return new Intl.DateTimeFormat("en-CA", {
+                timeZone: "Europe/Madrid",
+                year: "numeric",
+                month: "2-digit",
+                day: "2-digit"
+            }).format(new Date());
+        } catch (_) {
+            var hoy = new Date();
+            return hoy.getFullYear() + "-" + dosDigitos(hoy.getMonth() + 1) + "-" + dosDigitos(hoy.getDate());
+        }
+    }
+
+    function claveDesdeTexto(texto) {
+        var coincidencia = String(texto || "").match(/(\d{1,2})\s+de\s+([a-záéíóúü]+)\s+de\s+(\d{4})/i);
+        if (!coincidencia) return "";
+        var mes = MESES[coincidencia[2].toLowerCase()];
+        if (!mes) return "";
+        return coincidencia[3] + "-" + dosDigitos(mes) + "-" + dosDigitos(Number(coincidencia[1]));
+    }
+
+    var HOY = claveHoy();
+
+    /* ---------- Router de vistas ---------- */
+
+    var vistaActual = null;
+
+    function vistaDesdeHash() {
+        var id = String(location.hash || "").replace("#", "");
+        return VISTAS.indexOf(id) !== -1 ? id : "eventos";
+    }
+
+    function enfocarTitulo(seccion) {
+        var titulo = seccion.querySelector("h1");
+        if (!titulo) return;
+        if (!titulo.hasAttribute("tabindex")) {
+            titulo.setAttribute("tabindex", "-1");
+        }
+        try {
+            titulo.focus({ preventScroll: true });
+        } catch (_) {
+            titulo.focus();
+        }
+    }
+
+    function mostrarVista(id, opciones) {
+        var destino = document.getElementById(id);
+        if (!destino) return;
+
+        VISTAS.forEach(function (vista) {
+            var seccion = document.getElementById(vista);
+            if (seccion) seccion.hidden = vista !== id;
+        });
+
+        Array.prototype.forEach.call(
+            document.querySelectorAll(".nav-menu .nav-link"),
+            function (enlace) {
+                if (enlace.getAttribute("href") === "#" + id) {
+                    enlace.setAttribute("aria-current", "page");
+                } else {
+                    enlace.removeAttribute("aria-current");
+                }
+            }
+        );
+
+        document.title = id === "eventos" ? TITULO_BASE : TITULOS[id] + " - Taquik";
+
+        if (vistaActual !== id) {
+            window.scrollTo(0, 0);
+        }
+        vistaActual = id;
+
+        if (opciones && opciones.foco) {
+            enfocarTitulo(destino);
+        }
+    }
+
+    function aplicarHash() {
+        mostrarVista(vistaDesdeHash(), { foco: true });
+    }
+
+    function crearBotonesVolver() {
+        VISTAS.forEach(function (id) {
+            if (id === "eventos") return;
+
+            var seccion = document.getElementById(id);
+            if (!seccion || seccion.querySelector(".vista-volver")) return;
+
+            var barra = document.createElement("div");
+            barra.className = "vista-volver";
+
+            var enlace = document.createElement("a");
+            enlace.href = "#eventos";
+            enlace.innerHTML = '<span aria-hidden="true">&larr;</span> Volver a la cartelera';
+
+            barra.appendChild(enlace);
+            seccion.insertBefore(barra, seccion.firstChild);
+        });
+    }
+
+    /* ---------- Sesiones ---------- */
+
+    var sesionesListas = false;
+    var autoAbierto = false;
+
+    function abrirBloque(bloque) {
+        if (!bloque) return;
+        bloque.classList.remove("plegado");
+        var cuerpo = bloque.querySelector(".sesiones-cuerpo");
+        var toggle = bloque.querySelector(".sesiones-toggle");
+        if (cuerpo) cuerpo.hidden = false;
+        if (toggle) toggle.setAttribute("aria-expanded", "true");
+    }
+
+    function prepararSesiones() {
+        var lista = document.getElementById("lista-sesiones");
+        if (!lista) return;
+
+        var bloques = Array.prototype.slice.call(lista.querySelectorAll(".sesiones-dia"));
+        if (!bloques.length) return;
+
+        var claves = bloques.map(function (bloque) {
+            var dia = bloque.querySelector(".sesiones-dia-texto");
+            return claveDesdeTexto(dia ? dia.textContent : "");
+        });
+
+        var hayFuturo = claves.some(function (clave) {
+            return clave && clave >= HOY;
+        });
+
+        bloques.forEach(function (bloque, indice) {
+            var clave = claves[indice];
+
+            // Fuera las fechas que ya han pasado: la sección muestra lo que
+            // todavía se puede comprar. Si no queda nada futuro, se deja todo.
+            if (hayFuturo && clave && clave < HOY) {
+                bloque.hidden = true;
+                return;
+            }
+
+            if (!bloque.dataset.tqPreparado) {
+                bloque.dataset.tqPreparado = "true";
+
+                if (clave === HOY) {
+                    bloque.dataset.hoy = "true";
+                    var toggle = bloque.querySelector(".sesiones-toggle");
+                    var dia = bloque.querySelector(".sesiones-dia-texto");
+                    if (toggle && dia && !bloque.querySelector(".sesiones-hoy")) {
+                        var etiqueta = document.createElement("span");
+                        etiqueta.className = "sesiones-hoy";
+                        etiqueta.textContent = "Hoy";
+                        toggle.insertBefore(etiqueta, dia);
+                    }
+                }
+
+                Array.prototype.forEach.call(bloque.querySelectorAll(".sesion"), function (fila) {
+                    if (fila.querySelector(".sesion-cta")) return;
+                    var boton = document.createElement("button");
+                    boton.type = "button";
+                    boton.className = "sesion-cta";
+                    var pelicula = fila.querySelector(".sesion-pelicula");
+                    boton.setAttribute("aria-label", "Ver ficha de " + (pelicula ? pelicula.textContent : "la película"));
+                    boton.textContent = "→";
+                    fila.appendChild(boton);
+                });
+            }
+        });
+
+        if (!autoAbierto) {
+            var hoy = bloques.find(function (bloque) {
+                return bloque.dataset.hoy === "true";
+            });
+            var primero = hoy || bloques.find(function (bloque) {
+                return !bloque.hidden;
+            });
+            if (primero) {
+                abrirBloque(primero);
+                autoAbierto = true;
+            }
+        }
+
+        sesionesListas = true;
+    }
+
+    function abrirPeliculaDeSesion(nombre) {
+        if (!nombre || typeof window.abrirEvento !== "function") return;
+        var carteles = document.querySelectorAll("#cartelera .cartel");
+        for (var i = 0; i < carteles.length; i++) {
+            if (carteles[i].getAttribute("data-nombre") === nombre) {
+                window.abrirEvento(carteles[i]);
+                return;
+            }
+        }
+    }
+
+    /* ---------- Salas ---------- */
+
+    function prepararSalas() {
+        var salas = document.querySelectorAll(".lista-salas .sala");
+        if (!salas.length) return;
+
+        Array.prototype.forEach.call(salas, function (sala) {
+            if (sala.dataset.tqPreparado) return;
+            sala.dataset.tqPreparado = "true";
+
+            Array.prototype.forEach.call(sala.querySelectorAll("li"), function (item) {
+                var texto = item.textContent || "";
+                var corte = texto.indexOf(":");
+                if (corte < 1) return;
+
+                var tipo = texto.slice(0, corte).trim();
+                var precio = texto.slice(corte + 1).trim();
+
+                var etiqueta = document.createElement("span");
+                etiqueta.className = "sala-precio-tipo";
+                etiqueta.textContent = tipo;
+
+                var valor = document.createElement("span");
+                valor.className = "sala-precio-valor";
+                valor.textContent = precio;
+
+                item.textContent = "";
+                item.appendChild(etiqueta);
+                item.appendChild(valor);
+            });
+
+            if (!sala.querySelector(".sala-pie")) {
+                var pie = document.createElement("div");
+                pie.className = "sala-pie";
+                var filas = document.createElement("span");
+                filas.textContent = "12 filas";
+                var butacas = document.createElement("span");
+                butacas.textContent = "168 butacas";
+                pie.appendChild(filas);
+                pie.appendChild(butacas);
+                sala.appendChild(pie);
+            }
+        });
+    }
+
+    /* ---------- Clic en una fila de sesión ---------- */
+
+    document.addEventListener("click", function (evento) {
+        var fila = evento.target.closest ? evento.target.closest(".sesion") : null;
+        if (!fila) return;
+        var pelicula = fila.querySelector(".sesion-pelicula");
+        abrirPeliculaDeSesion(pelicula ? pelicula.textContent.trim() : "");
+    });
+
+    /* ---------- Arranque ---------- */
+
+    function iniciar() {
+        crearBotonesVolver();
+        mostrarVista(vistaDesdeHash(), { foco: false });
+
+        prepararSesiones();
+        prepararSalas();
+
+        var listaSesiones = document.getElementById("lista-sesiones");
+        if (listaSesiones && !sesionesListas) {
+            new MutationObserver(prepararSesiones).observe(listaSesiones, { childList: true });
+        }
+
+        var listaSalas = document.querySelector(".lista-salas");
+        if (listaSalas) {
+            new MutationObserver(prepararSalas).observe(listaSalas, { childList: true });
+        }
+
+        window.addEventListener("hashchange", aplicarHash);
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", iniciar);
+    } else {
+        iniciar();
+    }
+})();
 
 
