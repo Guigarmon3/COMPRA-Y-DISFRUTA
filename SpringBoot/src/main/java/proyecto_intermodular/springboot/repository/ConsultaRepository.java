@@ -226,4 +226,20 @@ public class ConsultaRepository {
     }
 
     public Integer getDuracion(int pelicula_id) { return comando.queryForObject("select duracion_min from pelicula where id = ?;", Integer.class, pelicula_id);}
+
+    public void guardarMensajeContacto(String nombre, String email, String mensaje) {
+        comando.execute("""
+                CREATE TABLE IF NOT EXISTS contacto (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    nombre VARCHAR(100) NOT NULL,
+                    email VARCHAR(150) NOT NULL,
+                    mensaje TEXT NOT NULL,
+                    creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )
+                """);
+        comando.update(
+                "INSERT INTO contacto (nombre, email, mensaje) VALUES (?, ?, ?)",
+                nombre, email, mensaje
+        );
+    }
 }
