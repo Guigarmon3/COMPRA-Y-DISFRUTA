@@ -153,6 +153,24 @@ main {
     box-shadow: 4px 4px 0 #f97316;
 }
 
+/* Los botones se levantan 2px al pasar el ratón, así que si el cursor está
+   justo en su borde se queda fuera, el botón vuelve a bajar, el cursor vuelve
+   a entrar... y la transición se reinicia en bucle (parpadeo). Esta caja
+   invisible amplía 4px la zona sensible y el bucle desaparece. */
+.main-header .btn-login,
+.btn-tickets,
+#admin-pannel {
+    position: relative;
+}
+
+.main-header .btn-login::after,
+.btn-tickets::after,
+#admin-pannel::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+}
+
 .user-actions {
     display: flex;
     align-items: center;
@@ -259,7 +277,14 @@ body.carrito-abierto #informacion {
     background-color: #334155;
     overflow: hidden;
     text-align: center;
-    transition: all 0.3s ease;
+    /* Solo lo que se anima en el :hover. Con "all" también se animaba el
+       filtro de las carteleras atenuadas y eso repintaba las 11 imágenes
+       en cada frame. */
+    transition: transform 0.3s ease, border-color 0.2s ease,
+                box-shadow 0.2s ease, opacity 0.25s ease;
+    /* Cada cartel en su propia capa: al atenuar los demás, la GPU solo compone
+       (sin volver a rasterizar las carátulas). */
+    will-change: opacity, transform;
 }
 
 .cartel img {
@@ -286,10 +311,13 @@ body.carrito-abierto #informacion {
     font-weight: 400;
 }
 
-/* Cuando pasas el ratón por un cartel, los demás se desenfocan */
+/* Cuando pasas el ratón por un cartel, el resto se atenúa y se encoge.
+   Antes se desenfocaban con filter: blur(1px), lo que obligaba a volver a
+   rasterizar todas las carteleras en cada frame de la animación (el hover
+   más caro de la página). Con opacity + transform lo resuelve la GPU. */
 #cartelera:has(.cartel:hover) .cartel:not(:hover) {
-    filter: blur(1px);
-    transform: scale(0.9);
+    opacity: 0.45;
+    transform: scale(0.94);
 }
 
 /* Al pasar el ratón: borde naranja y sombra dura */
@@ -655,8 +683,12 @@ body.carrito-abierto #informacion {
 .modal {
     position: fixed;
     inset: 0;
-    background-color: rgba(2, 6, 23, 0.75);
-    backdrop-filter: blur(3px);
+    /* Aquí había un backdrop-filter: blur(3px). Desenfocar todo el viewport
+       obliga a repetir el desenfoque con cada repintado que provoca cualquier
+       hover de dentro de la ventana (pestañas, botones, campos...), y eso se
+       nota como tirones al mover el ratón. Un fondo algo más opaco da un
+       efecto parecido sin coste de render. */
+    background-color: rgba(2, 6, 23, 0.82);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -668,8 +700,11 @@ body.carrito-abierto #informacion {
     display: none;
 }
 
-/* Con una ventana abierta, la página de detrás no hace scroll */
-body:has(.modal:not([hidden])) {
+/* Con una ventana abierta, la página de detrás no hace scroll.
+   La clase la pone y la quita script.js. Antes se usaba
+   body:has(.modal:not([hidden])), pero :has() obliga al navegador a
+   revalidar el documento entero con cada cambio de estilo y resta fluidez. */
+body.modal-abierto {
     overflow: hidden;
 }
 

@@ -80,12 +80,14 @@ function cerrarEvento() {
 // Funcion para cambiar el header de completo a desplazado
 function comprobarScroll() {
     let header = document.querySelector("header");
+    if (!header) return;
 
-    if (window.scrollY >= 150) {
-        header.classList.add("scrolled");
-    } else {
-        header.classList.remove("scrolled");
-    }
+    // Solo se toca la clase cuando de verdad cambia el estado: si no,
+    // cada evento de scroll invalidaba estilos de la cabecera para nada.
+    const compacto = window.scrollY >= 150;
+    if (compacto === header.classList.contains("scrolled")) return;
+
+    header.classList.toggle("scrolled", compacto);
 }
 
 // Calcula la altura real de la cabecera (sin el modo compacto) y reserva
@@ -115,7 +117,7 @@ function programarAjusteHeader() {
     });
 }
 
-window.addEventListener("scroll", comprobarScroll);
+window.addEventListener("scroll", comprobarScroll, { passive: true });
 window.addEventListener("resize", programarAjusteHeader);
 window.addEventListener("load", programarAjusteHeader);
 if (document.fonts && document.fonts.ready) {
@@ -124,6 +126,25 @@ if (document.fonts && document.fonts.ready) {
 
 comprobarScroll();
 ajustarAlturaHeader();
+
+// Marca el body con "modal-abierto" mientras haya una ventana abierta, para
+// que la página de detrás no haga scroll. Se hace desde aquí en vez de con
+// :has() en el CSS porque :has() revalida el documento entero en cada cambio
+// de estilo y eso resta fluidez al mover el ratón por la página.
+const ventanasModales = document.querySelectorAll(".modal");
+
+function actualizarVentanasAbiertas() {
+    const hayVentanaAbierta = Array.from(ventanasModales).some(ventana => !ventana.hidden);
+    document.body.classList.toggle("modal-abierto", hayVentanaAbierta);
+}
+
+if (ventanasModales.length > 0) {
+    const observadorVentanas = new MutationObserver(actualizarVentanasAbiertas);
+    ventanasModales.forEach(ventana => {
+        observadorVentanas.observe(ventana, { attributes: true, attributeFilter: ["hidden"] });
+    });
+    actualizarVentanasAbiertas();
+}
 
 // Mostrar todos los eventos
 MostrarEventos();
@@ -323,12 +344,20 @@ async function MostrarEventos() {
     }
     const eventos = await respuesta.json();
 
-    for (const element of eventos) {
+    // Las categorías se piden todas a la vez. Antes se hacía un await dentro
+    // del bucle, así que la cartelera esperaba 12 viajes al servidor seguidos.
+    const categorias = await Promise.all(eventos.map(element => GetCategoria(element.id)));
+
+    const fragmento = document.createDocumentFragment();
+
+    eventos.forEach((element, indice) => {
         const pelicula = document.createElement("div");
         pelicula.className = "cartel";
 
         const portada = document.createElement("img");
         portada.src = element.imagen;
+        portada.decoding = "async";
+        portada.loading = "lazy";
         pelicula.append(portada);
 
         const nombre = document.createElement("p");
@@ -341,7 +370,7 @@ async function MostrarEventos() {
         nombre.append(duracionTexto);
         pelicula.append(nombre);
 
-        const cat = await GetCategoria(element.id);
+        const cat = categorias[indice];
 
         pelicula.setAttribute("data-imagen", element.imagen);
         pelicula.setAttribute("data-nombre", element.nombre);
@@ -349,10 +378,13 @@ async function MostrarEventos() {
         pelicula.setAttribute("data-duracion", duracion);
         pelicula.setAttribute("data-resumen", element.resumen);
 
-        div.appendChild(pelicula);
-
         pelicula.addEventListener("click", () => abrirEvento(pelicula));
-    }
+
+        fragmento.appendChild(pelicula);
+    });
+
+    // Un solo append al documento en vez de uno por cartel
+    div.appendChild(fragmento);
 }
 
 // Funcion para mostrar todas las salas (una por cada tipo)

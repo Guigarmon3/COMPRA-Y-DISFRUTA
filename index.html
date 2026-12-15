@@ -7,15 +7,17 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=20261201-5">
+    <link rel="stylesheet" href="styles.css?v=20261215-3">
     <link rel="stylesheet" href="Testing/testis.css?v=20261201-1">
 
     <!-- Libreria de NOTIFICACIONES -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/simple-notify/dist/simple-notify.css" />
-    <script src="https://cdn.jsdelivr.net/npm/simple-notify/dist/simple-notify.min.js"></script>
+    <!-- defer: el navegador sigue pintando la página sin esperar a estos CDN.
+         El orden de ejecución se mantiene (van antes que script.js). -->
+    <script defer src="https://cdn.jsdelivr.net/npm/simple-notify/dist/simple-notify.min.js"></script>
 
     <!-- Libreria de CONFIRMACIONES -->
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.25/dist/sweetalert2.all.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.25/dist/sweetalert2.all.min.js"></script>
 
 </head>
 <body>
@@ -306,8 +308,8 @@
         </div>
     </div>
 
-    <script src="script.js?v=20261201-4"></script>
-    <script src="Testing/tests.js?v=20261030-1"></script>
-    <script src="Librerias/notify.js?v=20261030-1"></script>
+    <script defer src="script.js?v=20261215-3"></script>
+    <script defer src="Testing/tests.js?v=20261215-2"></script>
+    <script defer src="Librerias/notify.js?v=20261215-2"></script>
 </body>
 </html>

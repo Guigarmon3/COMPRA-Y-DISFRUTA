@@ -145,6 +145,20 @@ public class ConsultaController {
     public void crearSesion(@PathVariable String fecha, @PathVariable String hora, @PathVariable int pelicula_id, @PathVariable int sala_id) {cs.crearSesion(fecha, hora, pelicula_id, sala_id);}
 
     // Get de la duracio nde una pelicula
-    @GetMapping("/api/eventos/getDuracion/{pelicula_id}")
-    public Integer getDuracion(@PathVariable int pelicula_id) {return cs.getDuracion(pelicula_id);}
+    @GetMapping("/api/eventos/getDuracion/{pelicula_id}")public Integer getDuracion(@PathVariable int pelicula_id) {return cs.getDuracion(pelicula_id);}
+
+    // Mensajes del formulario de contacto: se guardan en la tabla "contacto"
+    @PostMapping("/api/contacto")
+    public ResponseEntity<?> enviarContacto(@RequestBody Map<String, String> datos) {
+        try {
+            cs.enviarMensajeContacto(datos.get("nombre"), datos.get("email"), datos.get("mensaje"));
+            return ResponseEntity.ok(Map.of("ok", true));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("ok", false, "mensaje", e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.status(500)
+                    .body(Map.of("ok", false, "mensaje", "No se ha podido enviar el mensaje. Inténtalo de nuevo."));
+        }
+    }
 }

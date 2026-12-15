@@ -133,4 +133,31 @@ public class ConsultaService {
     public int buscarSesiones(String fecha, String hora, int sala_id, int duracion_minutos) {return consulta.buscarSesiones(fecha, hora, sala_id, duracion_minutos);}
     public void crearSesion(String fecha, String hora, int pelicula_id, int sala_id) {consulta.crearSesion(fecha, hora, pelicula_id, sala_id);}
     public Integer getDuracion(int pelicula_id) {return consulta.getDuracion(pelicula_id);}
+
+    public void enviarMensajeContacto(String nombre, String email, String mensaje) {
+        if (nombre == null || email == null || mensaje == null) {
+            throw new IllegalArgumentException("Por favor, complete todos los campos");
+        }
+        String nombreLimpio = nombre.trim();
+        String emailLimpio = email.trim();
+        String mensajeLimpio = mensaje.trim();
+
+        if (nombreLimpio.isEmpty() || emailLimpio.isEmpty() || mensajeLimpio.isEmpty()) {
+            throw new IllegalArgumentException("Por favor, complete todos los campos");
+        }
+        if (!emailLimpio.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
+            throw new IllegalArgumentException("El email no tiene un formato válido");
+        }
+        if (nombreLimpio.length() > 100 || emailLimpio.length() > 150) {
+            throw new IllegalArgumentException("El nombre no puede superar los 100 caracteres y el email los 150");
+        }
+        if (mensajeLimpio.length() < 10) {
+            throw new IllegalArgumentException("El mensaje debe tener al menos 10 caracteres");
+        }
+        if (mensajeLimpio.length() > 2000) {
+            throw new IllegalArgumentException("El mensaje no puede superar los 2000 caracteres");
+        }
+
+        consulta.guardarMensajeContacto(nombreLimpio, emailLimpio, mensajeLimpio);
+    }
 }
