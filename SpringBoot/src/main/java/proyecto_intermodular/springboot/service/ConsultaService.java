@@ -10,6 +10,7 @@ import proyecto_intermodular.springboot.repository.ConsultaRepository;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 
 @Service
@@ -134,16 +135,27 @@ public class ConsultaService {
     public void crearSesion(String fecha, String hora, int pelicula_id, int sala_id) {consulta.crearSesion(fecha, hora, pelicula_id, sala_id);}
     public Integer getDuracion(int pelicula_id) {return consulta.getDuracion(pelicula_id);}
 
-    public void enviarMensajeContacto(String nombre, String email, String mensaje) {
+    public void enviarMensajeContacto(String nombre, String email, String tipo, String asunto, String mensaje) {
         if (nombre == null || email == null || mensaje == null) {
             throw new IllegalArgumentException("Por favor, complete todos los campos");
         }
         String nombreLimpio = nombre.trim();
         String emailLimpio = email.trim();
+        String tipoLimpio = tipo == null ? "General" : tipo.trim();
+        String asuntoLimpio = asunto == null ? "" : asunto.trim();
         String mensajeLimpio = mensaje.trim();
 
         if (nombreLimpio.isEmpty() || emailLimpio.isEmpty() || mensajeLimpio.isEmpty()) {
             throw new IllegalArgumentException("Por favor, complete todos los campos");
+        }
+        if (tipoLimpio.isEmpty()) {
+            tipoLimpio = "General";
+        }
+        if (tipoLimpio.length() > 30) {
+            throw new IllegalArgumentException("El tipo de contacto no es válido");
+        }
+        if (asuntoLimpio.length() > 150) {
+            throw new IllegalArgumentException("El asunto no puede superar los 150 caracteres");
         }
         if (!emailLimpio.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
             throw new IllegalArgumentException("El email no tiene un formato válido");
@@ -158,6 +170,6 @@ public class ConsultaService {
             throw new IllegalArgumentException("El mensaje no puede superar los 2000 caracteres");
         }
 
-        consulta.guardarMensajeContacto(nombreLimpio, emailLimpio, mensajeLimpio);
+        consulta.guardarMensajeContacto(nombreLimpio, emailLimpio, tipoLimpio, asuntoLimpio, mensajeLimpio);
     }
 }

@@ -227,19 +227,28 @@ public class ConsultaRepository {
 
     public Integer getDuracion(int pelicula_id) { return comando.queryForObject("select duracion_min from pelicula where id = ?;", Integer.class, pelicula_id);}
 
-    public void guardarMensajeContacto(String nombre, String email, String mensaje) {
+    public void guardarMensajeContacto(String nombre, String email, String tipo, String asunto, String mensaje) {
         comando.execute("""
                 CREATE TABLE IF NOT EXISTS contacto (
                     id INT AUTO_INCREMENT PRIMARY KEY,
                     nombre VARCHAR(100) NOT NULL,
                     email VARCHAR(150) NOT NULL,
+                    tipo VARCHAR(30) NOT NULL DEFAULT 'General',
+                    asunto VARCHAR(150) NOT NULL DEFAULT '',
                     mensaje TEXT NOT NULL,
                     creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
                 )
                 """);
+        // Migración suave para bases de datos creadas antes de añadir tipo/asunto
+        try {
+            comando.execute("ALTER TABLE contacto ADD COLUMN tipo VARCHAR(30) NOT NULL DEFAULT 'General'");
+        } catch (Exception ignored) { }
+        try {
+            comando.execute("ALTER TABLE contacto ADD COLUMN asunto VARCHAR(150) NOT NULL DEFAULT ''");
+        } catch (Exception ignored) { }
         comando.update(
-                "INSERT INTO contacto (nombre, email, mensaje) VALUES (?, ?, ?)",
-                nombre, email, mensaje
+                "INSERT INTO contacto (nombre, email, tipo, asunto, mensaje) VALUES (?, ?, ?, ?, ?)",
+                nombre, email, tipo, asunto, mensaje
         );
     }
 }
