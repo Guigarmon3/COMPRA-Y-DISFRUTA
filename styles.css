@@ -912,23 +912,16 @@ a {
 .sala-card {
     --sala-color: var(--naranja);
     --sala-rgb: 249, 115, 22;
-    position: relative;
-    isolation: isolate;
     display: flex;
     flex-direction: column;
     gap: 14px;
     min-width: 0;
     padding: 20px 22px 22px;
     background-color: var(--superficie);
-    background-image:
-        radial-gradient(240px 170px at 100% 0%, rgba(var(--sala-rgb), 0.24), transparent 72%),
-        linear-gradient(155deg, rgba(var(--sala-rgb), 0.15) 0%, rgba(var(--sala-rgb), 0.04) 44%, transparent 72%);
     border: 1px solid rgba(var(--sala-rgb), 0.4);
     border-top: 3px solid var(--sala-color);
     border-radius: var(--r-tarjeta);
-    box-shadow: 0 16px 30px -26px #000;
-    transition: transform var(--trans), border-color var(--trans),
-                box-shadow var(--trans-lenta);
+    transition: border-color var(--trans);
 }
 
 .sala-card[data-acento="0"] { --sala-color: #f97316; --sala-rgb: 249, 115, 22; }
@@ -938,57 +931,34 @@ a {
 .sala-card[data-acento="4"] { --sala-color: #a78bfa; --sala-rgb: 167, 139, 250; }
 .sala-card[data-acento="5"] { --sala-color: #fb7185; --sala-rgb: 251, 113, 133; }
 
-.sala-card::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background-image: repeating-linear-gradient(135deg, rgba(var(--sala-rgb), 0.06) 0 2px, transparent 2px 12px);
-    mask-image: linear-gradient(180deg, #000, transparent 55%);
-    pointer-events: none;
-}
-
 .sala-card:hover {
-    transform: translateY(-3px);
     border-color: var(--sala-color);
-    box-shadow: 0 22px 36px -24px rgba(2, 6, 23, 0.9),
-                0 0 26px -6px rgba(var(--sala-rgb), 0.5);
 }
 
 .sala-card-cabecera {
     display: flex;
-    align-items: flex-start;
+    flex-wrap: wrap;
+    align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 10px 12px;
 }
 
 .sala-titulo-fila {
     display: flex;
     align-items: center;
+    flex: 1 1 auto;
     flex-wrap: wrap;
     gap: 8px 10px;
     min-width: 0;
 }
 
 .sala-nombre {
-    display: inline-flex;
-    align-items: center;
-    gap: 9px;
     color: var(--blanco);
     font-size: 19px;
     font-weight: 700;
     line-height: 1.2;
     letter-spacing: -0.01em;
-}
-
-.sala-nombre::before {
-    content: "";
-    flex: none;
-    width: 10px;
-    height: 10px;
-    background-color: var(--sala-color);
-    border-radius: 50%;
-    box-shadow: 0 0 10px rgba(var(--sala-rgb), 0.85);
+    overflow-wrap: anywhere;
 }
 
 .sala-cantidad {
@@ -1007,6 +977,7 @@ a {
     display: flex;
     flex: none;
     gap: 6px;
+    margin-left: auto;
 }
 
 .btn-sala-editar,
