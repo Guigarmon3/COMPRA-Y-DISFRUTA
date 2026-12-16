@@ -151,7 +151,13 @@ public class ConsultaController {
     @PostMapping("/api/contacto")
     public ResponseEntity<?> enviarContacto(@RequestBody Map<String, String> datos) {
         try {
-            cs.enviarMensajeContacto(datos.get("nombre"), datos.get("email"), datos.get("mensaje"));
+            cs.enviarMensajeContacto(
+                    datos.get("nombre"),
+                    datos.get("email"),
+                    datos.get("tipo"),
+                    datos.get("asunto"),
+                    datos.get("mensaje")
+            );
             return ResponseEntity.ok(Map.of("ok", true));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest()
