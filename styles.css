@@ -49,6 +49,7 @@
     --r-sm: 3px;
     --r-md: 4px;
     --r-lg: 6px;
+    --r-tarjeta: 14px;
     --r-full: 999px;
 
     --sombra-dura: 5px 5px 0 #0a1222;
@@ -101,6 +102,11 @@ main {
 img {
     display: block;
     max-width: 100%;
+}
+
+/* El atributo hidden siempre gana a cualquier display de clase */
+[hidden] {
+    display: none !important;
 }
 
 /* Autocompletado del navegador: mantiene el fondo oscuro y el texto claro */
@@ -296,6 +302,7 @@ a {
 .btn-login,
 .btn-tickets,
 #admin-pannel,
+#btn-cerrar-sesion,
 #user-nombre {
     position: relative;
     display: inline-flex;
@@ -317,7 +324,8 @@ a {
    levantarse 2px en hover el cursor no se sale (evita el parpadeo). */
 .btn-login::after,
 .btn-tickets::after,
-#admin-pannel::after {
+#admin-pannel::after,
+#btn-cerrar-sesion::after {
     content: "";
     position: absolute;
     inset: -4px;
@@ -331,14 +339,16 @@ a {
 
 .btn-login:hover,
 .btn-tickets:hover,
-#admin-pannel:hover {
+#admin-pannel:hover,
+#btn-cerrar-sesion:hover {
     transform: translate(-2px, -2px);
     box-shadow: 4px 4px 0 var(--naranja);
 }
 
 .btn-login:active,
 .btn-tickets:active,
-#admin-pannel:active {
+#admin-pannel:active,
+#btn-cerrar-sesion:active {
     transform: translate(0, 0);
     box-shadow: none;
 }
@@ -362,6 +372,19 @@ a {
 
 #admin-pannel[hidden] {
     display: none;
+}
+
+/* Cerrar sesión: discreto, con acento naranja al pasar el ratón */
+#btn-cerrar-sesion {
+    background-color: rgba(148, 163, 184, 0.1);
+    border-color: var(--borde-suave);
+    color: var(--texto);
+}
+
+#btn-cerrar-sesion:hover {
+    background-color: rgba(249, 115, 22, 0.14);
+    border-color: var(--naranja);
+    color: var(--blanco);
 }
 
 #user-nombre {
@@ -416,6 +439,13 @@ a {
     background-color: var(--superficie-4);
 }
 
+#resenas {
+    background-color: var(--superficie);
+    background-image:
+        radial-gradient(760px 360px at 0% 0%, rgba(251, 191, 36, 0.09), transparent 62%),
+        radial-gradient(620px 320px at 100% 100%, rgba(249, 115, 22, 0.08), transparent 65%);
+}
+
 .seccion-cabecera {
     width: 100%;
     max-width: var(--ancho);
@@ -444,6 +474,7 @@ a {
 #e-titulo,
 #s-titulo,
 #se-titulo,
+#r-titulo,
 #i-titulo,
 #c-titulo {
     margin-top: 8px;
@@ -717,7 +748,7 @@ a {
 .sesiones-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(248px, 1fr));
-    gap: 12px;
+    gap: 14px;
 }
 
 .sesion-card {
@@ -727,11 +758,13 @@ a {
     background-color: var(--superficie);
     border: 1px solid var(--borde);
     border-left: 3px solid var(--amarillo);
-    border-radius: var(--r-sm);
-    transition: border-color var(--trans), box-shadow var(--trans);
+    border-radius: var(--r-md);
+    box-shadow: 0 12px 24px -24px #000;
+    transition: border-color var(--trans), box-shadow var(--trans), transform var(--trans);
 }
 
 .sesion-card:hover {
+    transform: translateY(-2px);
     border-color: var(--borde-suave);
     border-left-color: var(--naranja);
     box-shadow: var(--sombra-flotante);
@@ -777,8 +810,9 @@ a {
 
 .sesion-sala {
     padding: 1px 8px;
+    background-color: rgba(148, 163, 184, 0.1);
     border: 1px solid var(--borde-suave);
-    border-radius: var(--r-xs);
+    border-radius: var(--r-full);
     color: var(--texto-tenue);
     font-size: 10.5px;
     font-weight: 500;
@@ -788,7 +822,7 @@ a {
 .sesion-pelicula {
     overflow: hidden;
     color: var(--blanco);
-    font-size: 14.5px;
+    font-size: 15px;
     font-weight: 600;
     line-height: 1.3;
     text-overflow: ellipsis;
@@ -822,8 +856,8 @@ a {
 }
 
 .sesion-barra {
-    height: 4px;
-    margin-top: 4px;
+    height: 5px;
+    margin-top: 5px;
     background-color: var(--azul-noche);
     border-radius: var(--r-full);
     overflow: hidden;
@@ -863,101 +897,137 @@ a {
 
 .lista-salas {
     width: 100%;
-    max-width: var(--ancho-lectura);
+    max-width: var(--ancho);
     margin: 0 auto;
 }
 
-.salas-panel {
+/* Cada tipo de sala es una tarjeta independiente que aprovecha el ancho */
+.salas-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: clamp(16px, 2vw, 22px);
+    align-items: stretch;
+}
+
+.sala-card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+    padding: 20px 22px 22px;
     background-color: var(--superficie);
     border: 1px solid var(--borde);
-    border-radius: var(--r-md);
-    overflow: hidden;
-    box-shadow: var(--sombra-flotante);
+    border-radius: var(--r-tarjeta);
+    box-shadow: 0 16px 30px -26px #000;
+    transition: transform var(--trans), border-color var(--trans),
+                box-shadow var(--trans-lenta);
 }
 
-.sala-fila {
-    position: relative;
+.sala-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--naranja);
+    box-shadow: 0 22px 36px -24px rgba(2, 6, 23, 0.9),
+                0 0 0 1px rgba(249, 115, 22, 0.18);
+}
+
+.sala-card-cabecera {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.sala-titulo-fila {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: clamp(16px, 3vw, 44px);
-    padding: 20px 24px 20px 28px;
-    transition: background-color var(--trans);
-}
-
-.sala-fila + .sala-fila {
-    border-top: 1px solid rgba(148, 163, 184, 0.14);
-}
-
-/* Marca de color a la izquierda, una por tipo de sala */
-.sala-fila::before {
-    content: "";
-    position: absolute;
-    top: 14px;
-    bottom: 14px;
-    left: 0;
-    width: 3px;
-    border-radius: 0 2px 2px 0;
-    background-color: var(--amarillo);
-}
-
-.sala-fila:nth-child(2)::before {
-    background-color: var(--naranja);
-}
-
-.sala-fila:nth-child(3)::before {
-    background-color: var(--azul-claro);
-}
-
-.sala-fila:hover {
-    background-color: rgba(249, 115, 22, 0.05);
-}
-
-.sala-identidad {
+    flex-wrap: wrap;
+    gap: 8px 10px;
     min-width: 0;
 }
 
 .sala-nombre {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 10px;
     color: var(--blanco);
-    font-size: 17px;
-    font-weight: 600;
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
 }
 
 .sala-cantidad {
     padding: 2px 9px;
     background-color: rgba(251, 191, 36, 0.12);
     border: 1px solid rgba(251, 191, 36, 0.3);
-    border-radius: var(--r-xs);
+    border-radius: var(--r-full);
     color: var(--amarillo);
     font-size: 10.5px;
     font-weight: 600;
     letter-spacing: 0.04em;
+    white-space: nowrap;
+}
+
+.sala-acciones {
+    display: flex;
+    flex: none;
+    gap: 6px;
+}
+
+.btn-sala-editar,
+.btn-sala-eliminar {
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid transparent;
+    border-radius: var(--r-sm);
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background-color var(--trans), border-color var(--trans),
+                color var(--trans), box-shadow var(--trans);
+}
+
+.btn-sala-editar {
+    background-color: rgba(251, 191, 36, 0.12);
+    border-color: rgba(251, 191, 36, 0.4);
+    color: var(--amarillo);
+}
+
+.btn-sala-editar:hover {
+    background-color: var(--amarillo);
+    border-color: #d97706;
+    color: var(--azul-noche);
+}
+
+.btn-sala-eliminar {
+    background-color: rgba(239, 68, 68, 0.12);
+    border-color: rgba(239, 68, 68, 0.4);
+    color: #fca5a5;
+}
+
+.btn-sala-eliminar:hover {
+    background-color: var(--rojo);
+    border-color: #b91c1c;
+    color: var(--blanco);
 }
 
 .sala-descripcion {
-    margin-top: 5px;
-    max-width: 56ch;
     color: var(--texto-tenue);
     font-size: 13.5px;
-    line-height: 1.55;
+    line-height: 1.6;
 }
 
+/* Precios en recuadro propio, en fila de dos columnas */
 .sala-tarifas {
-    display: flex;
-    flex: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
+    margin-top: auto;
 }
 
 .sala-tarifa {
-    min-width: 148px;
-    padding: 8px 14px;
+    min-width: 0;
+    padding: 10px 12px;
     background-color: var(--azul-noche);
     border: 1px solid var(--borde);
-    border-radius: var(--r-sm);
+    border-radius: 10px;
 }
 
 .sala-tarifa-etiqueta {
@@ -965,17 +1035,344 @@ a {
     color: var(--texto-apagado);
     font-size: 10px;
     font-weight: 700;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
 }
 
 .sala-precio {
     display: block;
-    margin-top: 2px;
+    margin-top: 3px;
     color: var(--blanco);
     font-size: 18px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Reseñas ---------- */
+
+.resenas-contenido {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    width: 100%;
+    max-width: var(--ancho-lectura);
+    margin: 0 auto;
+}
+
+.resenas-cabecera {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+}
+
+.resenas-estado {
+    color: var(--texto-tenue);
+    font-size: 13.5px;
+    font-weight: 500;
+}
+
+.resenas-aviso-sesion {
+    padding: 8px 14px;
+    background-color: rgba(148, 163, 184, 0.1);
+    border: 1px dashed var(--borde-suave);
+    border-radius: var(--r-full);
+    color: var(--texto-tenue);
+    font-size: 12.5px;
+}
+
+.btn-resena,
+.btn-secundario {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 40px;
+    padding: 0 18px;
+    border-radius: var(--r-sm);
+    font-size: 13.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background-color var(--trans), border-color var(--trans),
+                color var(--trans), box-shadow var(--trans), transform var(--trans);
+}
+
+.btn-resena {
+    margin-left: auto;
+    background: linear-gradient(135deg, var(--naranja), var(--naranja-oscuro));
+    border: 1px solid #c2410c;
+    color: var(--blanco);
+    box-shadow: 0 12px 22px -16px var(--naranja);
+}
+
+.btn-resena:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 16px 26px -16px var(--naranja);
+    filter: brightness(1.05);
+}
+
+.btn-resena:active {
+    transform: translateY(0);
+    box-shadow: none;
+}
+
+.btn-secundario {
+    background-color: transparent;
+    border: 1px solid var(--borde-suave);
+    color: var(--texto);
+}
+
+.btn-secundario:hover {
+    border-color: var(--naranja);
+    background-color: rgba(249, 115, 22, 0.1);
+    color: var(--blanco);
+}
+
+.form-resena {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: clamp(18px, 2.4vw, 24px);
+    background-color: var(--superficie-3);
+    border: 1px solid var(--borde);
+    border-left: 3px solid var(--naranja);
+    border-radius: var(--r-tarjeta);
+    box-shadow: 0 18px 32px -26px #000;
+    animation: aparecer 0.2s ease;
+}
+
+.form-resena h3 {
+    color: var(--blanco);
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.form-resena label {
+    color: var(--texto-apagado);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.form-resena textarea,
+.form-resena select {
+    width: 100%;
+    padding: 11px 12px;
+    background-color: var(--azul-noche);
+    border: 1px solid var(--borde-suave);
+    border-radius: var(--r-sm);
+    color: var(--blanco);
+    font-size: 13.5px;
+    transition: border-color var(--trans), box-shadow var(--trans);
+}
+
+.form-resena textarea {
+    min-height: 108px;
+    resize: vertical;
+    line-height: 1.55;
+}
+
+.form-resena textarea::placeholder {
+    color: var(--texto-apagado);
+}
+
+.form-resena textarea:hover,
+.form-resena select:hover {
+    border-color: var(--borde-fuerte);
+}
+
+.form-resena textarea:focus,
+.form-resena select:focus {
+    outline: none;
+    border-color: var(--naranja);
+    box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.22);
+}
+
+.form-resena-pie {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.campo-resena {
+    display: flex;
+    flex: 1 1 220px;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    max-width: 280px;
+}
+
+.form-resena select {
+    appearance: none;
+    cursor: pointer;
+    padding-right: 34px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23fbbf24' stroke-width='2'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+}
+
+.form-resena select option {
+    background-color: var(--superficie);
+    color: var(--blanco);
+}
+
+.resena-contador {
+    color: var(--texto-apagado);
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.form-resena .mensaje {
+    min-height: 18px;
+}
+
+.form-resena-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.form-resena-acciones .btn-comprar,
+.form-sala-acciones .btn-comprar {
+    height: 42px;
+    margin: 0;
+}
+
+.form-resena-acciones .btn-comprar:hover,
+.form-sala-acciones .btn-comprar:hover {
+    transform: none;
+}
+
+.form-resena-acciones .btn-secundario,
+.form-sala-acciones .btn-secundario {
+    height: 42px;
+}
+
+.resenas-lista {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+}
+
+.resena-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    padding: 20px;
+    background-color: var(--superficie-3);
+    border: 1px solid var(--borde);
+    border-radius: var(--r-tarjeta);
+    box-shadow: 0 16px 30px -28px #000;
+    transition: transform var(--trans), border-color var(--trans),
+                box-shadow var(--trans-lenta);
+}
+
+.resena-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--borde-suave);
+    box-shadow: 0 22px 34px -26px #000;
+}
+
+/* La reseña del usuario conectado se distingue con acento naranja */
+.resena-card.resena-propia {
+    border-color: rgba(249, 115, 22, 0.55);
+    box-shadow: inset 3px 0 0 var(--naranja), 0 16px 30px -28px #000;
+}
+
+.resena-card-cabecera {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.resena-avatar {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    background: linear-gradient(135deg, var(--azul), var(--azul-noche));
+    border: 1px solid rgba(96, 165, 250, 0.55);
+    border-radius: 50%;
+    color: var(--blanco);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.resena-identidad {
+    display: flex;
+    flex: 1 1 110px;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+
+.resena-autor {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    color: var(--blanco);
+    font-size: 14px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.resena-propia-etiqueta {
+    padding: 1px 8px;
+    background-color: rgba(249, 115, 22, 0.16);
+    border: 1px solid rgba(249, 115, 22, 0.45);
+    border-radius: var(--r-full);
+    color: var(--naranja);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.resena-fecha {
+    color: var(--texto-apagado);
+    font-size: 11.5px;
+}
+
+.resena-puntuacion {
+    margin-left: auto;
+    color: var(--amarillo);
+    font-size: 15px;
+    letter-spacing: 1px;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.resena-estrella-vacia {
+    color: rgba(148, 163, 184, 0.35);
+}
+
+.resena-texto {
+    color: var(--texto);
+    font-size: 14px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
+.resenas-vacio {
+    grid-column: 1 / -1;
+    padding: 34px 24px;
+    border: 1px dashed var(--borde-fuerte);
+    border-radius: var(--r-tarjeta);
+    color: var(--texto-tenue);
+    font-size: 14px;
+    text-align: center;
 }
 
 /* ---------- Información ---------- */
@@ -1285,6 +1682,58 @@ a {
     border-color: var(--naranja);
 }
 
+/* ---------- Preguntas frecuentes y tutoriales (dos columnas) ---------- */
+
+.info-faq-columnas {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(18px, 2.2vw, 26px);
+    align-items: start;
+}
+
+.info-faq-columnas .info-bloque {
+    min-width: 0;
+    padding: clamp(18px, 2.2vw, 24px);
+    background-color: var(--superficie);
+    border: 1px solid var(--borde);
+    border-radius: var(--r-tarjeta);
+    box-shadow: 0 16px 30px -28px #000;
+}
+
+/* Títulos claros de cada columna (sustituyen al estilo gris pequeño) */
+.info-faq-columnas .info-bloque h3 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px dashed var(--borde-suave);
+    color: var(--blanco);
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.info-faq-columnas .info-bloque h3::before {
+    content: "";
+    flex: none;
+    width: 6px;
+    height: 18px;
+    background-color: var(--naranja);
+    border-radius: 2px;
+}
+
+/* Dentro de las columnas las tarjetas plegables contrastan con el panel */
+.info-faq-columnas .info-faq details {
+    background-color: var(--azul-noche);
+}
+
+.info-faq-columnas .info-faq details ol,
+.info-faq-columnas .info-faq details ul {
+    background-color: var(--superficie);
+}
+
 .info-faq details {
     margin-bottom: 10px;
     background-color: var(--superficie);
@@ -1503,6 +1952,93 @@ body.modal-abierto {
 
 .modal-ancho {
     max-width: 760px;
+}
+
+/* Editar sala (solo administrador) */
+.modal-caja.modal-sala {
+    max-width: 520px;
+    border-top: 4px solid var(--amarillo);
+}
+
+.form-sala {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 16px;
+}
+
+.campo-sala {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.campo-sala label {
+    color: var(--texto-apagado);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.campo-sala input,
+.campo-sala textarea,
+.campo-sala select {
+    width: 100%;
+    padding: 11px 12px;
+    background-color: var(--azul-noche);
+    border: 1px solid var(--borde-suave);
+    border-radius: var(--r-sm);
+    color: var(--blanco);
+    font-size: 13.5px;
+    transition: border-color var(--trans), box-shadow var(--trans);
+}
+
+.campo-sala input::placeholder,
+.campo-sala textarea::placeholder {
+    color: var(--texto-apagado);
+}
+
+.campo-sala input:hover,
+.campo-sala textarea:hover,
+.campo-sala select:hover {
+    border-color: var(--borde-fuerte);
+}
+
+.campo-sala input:focus,
+.campo-sala textarea:focus,
+.campo-sala select:focus {
+    outline: none;
+    border-color: var(--naranja);
+    box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.22);
+}
+
+.campo-sala textarea {
+    min-height: 96px;
+    resize: vertical;
+    line-height: 1.55;
+}
+
+.form-sala-fila {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.form-sala .mensaje {
+    min-height: 18px;
+}
+
+.form-sala-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 2px;
+}
+
+.form-sala-acciones .btn-comprar {
+    flex: 1 1 160px;
 }
 
 @keyframes aparecer {
@@ -2436,6 +2972,7 @@ body.modal-abierto {
     body.carrito-abierto #eventos,
     body.carrito-abierto #sesiones,
     body.carrito-abierto #salas,
+    body.carrito-abierto #resenas,
     body.carrito-abierto #informacion,
     body.carrito-abierto #contacto {
         padding-right: var(--pad-lateral);
@@ -2447,6 +2984,7 @@ body.modal-abierto {
     body.carrito-abierto #eventos,
     body.carrito-abierto #sesiones,
     body.carrito-abierto #salas,
+    body.carrito-abierto #resenas,
     body.carrito-abierto #informacion,
     body.carrito-abierto #contacto {
         padding-right: calc(var(--pad-lateral) + 420px);
@@ -2455,7 +2993,8 @@ body.modal-abierto {
 
 /* Tablet pequeña: contacto y FAQ pasan a una sola columna */
 @media (max-width: 820px) {
-    .contacto-contenido {
+    .contacto-contenido,
+    .info-faq-columnas {
         grid-template-columns: 1fr;
     }
 }
@@ -2547,6 +3086,11 @@ body.modal-abierto {
     .form-contacto select,
     .form-contacto textarea,
     .form-auth input,
+    .form-resena textarea,
+    .form-resena select,
+    .campo-sala input,
+    .campo-sala textarea,
+    .campo-sala select,
     .sesiones-buscar,
     .selectSesion,
     .tipoTicket,
@@ -2569,24 +3113,12 @@ body.modal-abierto {
         font-size: 12px;
     }
 
-    .sala-fila {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 14px;
-        padding: 18px 18px 18px 22px;
+    .salas-grid {
+        grid-template-columns: 1fr;
     }
 
-    .sala-tarifas {
-        width: 100%;
-    }
-
-    .sala-tarifa {
-        flex: 1 1 0;
-        min-width: 0;
-    }
-
-    .sala-precio {
-        font-size: 16.5px;
+    .resenas-lista {
+        grid-template-columns: 1fr;
     }
 }
 
@@ -2602,10 +3134,17 @@ body.modal-abierto {
     .btn-login:not(.btn-ancho),
     .btn-tickets,
     #admin-pannel,
+    #btn-cerrar-sesion,
     #user-nombre {
         height: 34px;
         padding: 0 12px;
         font-size: 13px;
+    }
+
+    .user-actions {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        row-gap: 5px;
     }
 
     #user-nombre {
@@ -2727,10 +3266,19 @@ body.modal-abierto {
     .btn-login:not(.btn-ancho),
     .btn-tickets,
     #admin-pannel,
+    #btn-cerrar-sesion,
     #user-nombre {
         height: 32px;
         padding: 0 9px;
         font-size: 11.5px;
+    }
+
+    .form-sala-fila {
+        grid-template-columns: 1fr;
+    }
+
+    .resena-puntuacion {
+        margin-left: 0;
     }
 
     #user-nombre {
@@ -2784,8 +3332,20 @@ body.modal-abierto {
     .btn-login:not(.btn-ancho),
     .btn-tickets,
     #admin-pannel,
+    #btn-cerrar-sesion,
     #user-nombre {
         height: 40px;
+    }
+
+    .btn-resena,
+    .btn-secundario {
+        height: 44px;
+    }
+
+    .btn-sala-editar,
+    .btn-sala-eliminar {
+        height: 38px;
+        padding: 0 12px;
     }
 
     #user-nombre {

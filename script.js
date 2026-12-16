@@ -1,3 +1,76 @@
+// ---------- Sesión / API ----------
+const API_BASE = "http://localhost:8080";
+const CLAVE_TOKEN = "taquik_token";
+const CLAVE_USUARIO = "taquik_usuario";
+
+let sesion = false;
+
+function getToken() {
+    try { return localStorage.getItem(CLAVE_TOKEN) || ""; } catch (_) { return ""; }
+}
+
+function getUsuarioSesion() {
+    try {
+        const bruto = localStorage.getItem(CLAVE_USUARIO);
+        const datos = bruto ? JSON.parse(bruto) : null;
+        return datos && typeof datos === "object" ? datos : null;
+    } catch (_) {
+        return null;
+    }
+}
+
+function guardarSesion(token, usuario) {
+    try {
+        localStorage.setItem(CLAVE_TOKEN, token);
+        localStorage.setItem(CLAVE_USUARIO, JSON.stringify(usuario));
+    } catch (_) { /* almacenamiento no disponible */ }
+}
+
+function limpiarSesionLocal() {
+    try {
+        localStorage.removeItem(CLAVE_TOKEN);
+        localStorage.removeItem(CLAVE_USUARIO);
+    } catch (_) { /* nada que limpiar */ }
+}
+
+function cabecerasAuth(extra) {
+    const cabeceras = Object.assign({}, extra || {});
+    const token = getToken();
+    if (token) cabeceras.Authorization = "Bearer " + token;
+    return cabeceras;
+}
+
+async function apiJson(ruta, opciones) {
+    const op = opciones || {};
+    const cabeceras = op.auth ? cabecerasAuth(op.headers) : Object.assign({}, op.headers || {});
+    const init = { method: op.method || "GET", headers: cabeceras };
+    if (op.body !== undefined && op.body !== null) {
+        if (typeof op.body === "string") {
+            init.body = op.body;
+        } else {
+            cabeceras["Content-Type"] = cabeceras["Content-Type"] || "application/json";
+            init.body = JSON.stringify(op.body);
+        }
+    }
+    const url = ruta.startsWith("http") ? ruta : API_BASE + ruta;
+    const respuesta = await fetch(url, init);
+    const texto = await respuesta.text();
+    let datos = null;
+    if (texto) {
+        try { datos = JSON.parse(texto); } catch (_) { datos = texto; }
+    }
+    if (!respuesta.ok) {
+        const mensaje = datos && typeof datos === "object" && datos.mensaje
+            ? datos.mensaje
+            : (typeof datos === "string" && datos.trim() ? datos.trim() : "Error " + respuesta.status);
+        const error = new Error(mensaje);
+        error.status = respuesta.status;
+        error.datos = datos;
+        throw error;
+    }
+    return datos;
+}
+
 // ----------Inicio-----------
 const button_loggin = document.querySelector(".btn-login");
 const nombre = document.getElementById("user-nombre");
@@ -165,10 +238,7 @@ if (enlacesNav.length > 0 && seccionesNav.length > 0 && "IntersectionObserver" i
     seccionesNav.forEach(seccion => observadorSecciones.observe(seccion));
 }
 
-// Mostrar todos los eventos
-MostrarEventos();
-
-// Panel de adminstrador
+// Panel de adminstrador / moderación (se rellena en aplicarSesionUI)
 function cerrarAdmin() {
     document.getElementById("modal-admin").hidden = true;
 }
@@ -178,22 +248,21 @@ function cerrarButacas() {
     document.getElementById("modal-butacas").hidden = true;
 }
 
-// Ventana de tickets
+// Ventana de tickets del usuario
 async function abrirTickets() {
     const modal = document.getElementById("modal-tickets");
     const lista = document.getElementById("lista-tickets");
     lista.textContent = "";
 
-    const login = await getLogin();
-    if (!login) return;
+    if (!getToken()) {
+        abrirLogin();
+        pushNotifyError("Error", "No has iniciado sesion");
+        return;
+    }
 
-    const nombre = document.getElementById("user-nombre").textContent;
     try {
-        const resp = await fetch("http://localhost:8080/api/tickets/" + encodeURIComponent(nombre));
-        if (!resp.ok) throw new Error("Error " + resp.status);
-        const tickets = await resp.json();
-
-        if (tickets.length === 0) {
+        const tickets = await apiJson("/api/tickets/mios", { auth: true });
+        if (!Array.isArray(tickets) || tickets.length === 0) {
             const p = document.createElement("p");
             p.textContent = "No tienes tickets comprados.";
             lista.appendChild(p);
@@ -225,14 +294,17 @@ async function abrirTickets() {
             pSel.textContent = "Tipo: " + t.seleccion + " - " + Number(t.precio_total).toFixed(2).replace(".", ",") + " €";
 
             const btn = document.createElement("button");
+            btn.type = "button";
             btn.textContent = "Devolver entrada";
             btn.addEventListener("click", async () => {
-                const r = await fetch("http://localhost:8080/api/ticket/" + t.id, { method: "DELETE" });
-                if (r.ok) {
+                btn.disabled = true;
+                try {
+                    await apiJson("/api/ticket/" + t.id, { method: "DELETE", auth: true });
                     PushNotify("Devolución", "Entrada devuelta correctamente");
-                    abrirTickets();
-                } else {
-                    pushNotifyError("Error", "No se pudo devolver la entrada");
+                    await abrirTickets();
+                } catch (error) {
+                    pushNotifyError("Error", error.message || "No se pudo devolver la entrada");
+                    btn.disabled = false;
                 }
             });
 
@@ -240,7 +312,7 @@ async function abrirTickets() {
             lista.appendChild(card);
         });
     } catch (e) {
-        pushNotifyError("Error", "No se pudieron cargar los tickets");
+        pushNotifyError("Error", e.message || "No se pudieron cargar los tickets");
     }
 
     modal.hidden = false;
@@ -250,14 +322,19 @@ function cerrarTickets() {
     document.getElementById("modal-tickets").hidden = true;
 }
 async function abrirAdmin() {
-    if (await getLogin() === true) {
-        if (await getRolLogin() === "ADMIN") {
-            document.getElementById("modal-admin").hidden = false;
-            crearOpcionesCategoria()
-        } else {
-        pushNotifyError("Error", "No eres administrador, no tienes acceso a esto");
-        }
+    const usuario = getUsuarioSesion();
+    const rol = usuario && usuario.rol;
+    if (!getToken() || !rol) {
+        abrirLogin();
+        pushNotifyError("Error", "No has iniciado sesion");
+        return;
     }
+    if (rol !== "ADMIN" && rol !== "SUPPORTER") {
+        pushNotifyError("Error", "No tienes permiso para acceder al panel");
+        return;
+    }
+    document.getElementById("modal-admin").hidden = false;
+    prepararPanelStaff(rol);
 }
 // Carrito
 async function cerrarCarrito() {
@@ -299,7 +376,7 @@ function abrirCarrito() {
 // Deja el contenido exactamente como estaba al cargar la página
 function restaurarPosicionPrincipal() {
     document.body.classList.remove("carrito-abierto");
-    ["eventos", "salas", "informacion", "contacto"].forEach(id => {
+    ["eventos", "salas", "resenas", "informacion", "contacto"].forEach(id => {
         const seccion = document.getElementById(id);
         if (seccion) seccion.style.paddingRight = "";
     });
@@ -429,23 +506,35 @@ async function MostrarEventos() {
     div.appendChild(fragmento);
 }
 
-// Funcion para mostrar todas las salas (una por cada tipo)
-async function MostrarSalas() {
-    const respuesta = await fetch("http://localhost:8080/api/Salas");
-    if (!respuesta.ok) {
-        throw new Error("Error " + respuesta.status);
-    }
+// Funcion para mostrar todas las salas (una tarjeta por tipo)
+let salasCache = [];
 
-    const salas = await respuesta.json();
+async function MostrarSalas() {
     const listaSalas = document.querySelector(".lista-salas");
     if (!listaSalas) return;
 
-    // La API devuelve una fila por sala física; en la web se agrupan por tipo
+    let salas;
+    try {
+        salas = await apiJson("/api/Salas");
+    } catch (error) {
+        listaSalas.textContent = "";
+        const vacio = document.createElement("p");
+        vacio.className = "sesiones-vacio";
+        vacio.textContent = "No se pudieron cargar las salas.";
+        listaSalas.appendChild(vacio);
+        return;
+    }
+
+    salasCache = Array.isArray(salas) ? salas : [];
+    listaSalas.textContent = "";
+
+    // La API devuelve una fila por sala fisica; en la web se agrupan por tipo
     const tipos = new Map();
-    salas.forEach(sala => {
+    salasCache.forEach(sala => {
         const clave = sala.tipo || sala.nombre || "Sala";
         if (!tipos.has(clave)) {
             tipos.set(clave, {
+                id: sala.tipo_sala_id != null ? sala.tipo_sala_id : sala.id,
                 tipo: clave,
                 descripcion: sala.descripcion || "",
                 precioAleatorio: sala.precio_aleatorio,
@@ -470,33 +559,58 @@ async function MostrarSalas() {
         return numero.toFixed(2).replace(".", ",") + " €";
     };
 
-    const panel = document.createElement("div");
-    panel.className = "salas-panel";
+    const usuario = getUsuarioSesion();
+    const esAdmin = Boolean(usuario && usuario.rol === "ADMIN" && getToken());
+
+    const rejilla = document.createElement("div");
+    rejilla.className = "salas-grid";
 
     [...tipos.values()].forEach(datos => {
-        const fila = document.createElement("article");
-        fila.className = "sala-fila";
+        const tarjeta = document.createElement("article");
+        tarjeta.className = "sala-card";
 
-        const identidad = document.createElement("div");
-        identidad.className = "sala-identidad";
+        const cabecera = document.createElement("div");
+        cabecera.className = "sala-card-cabecera";
+
+        const tituloFila = document.createElement("div");
+        tituloFila.className = "sala-titulo-fila";
 
         const nombre = document.createElement("h3");
         nombre.className = "sala-nombre";
         nombre.textContent = datos.tipo;
+        tituloFila.appendChild(nombre);
 
-        // El contador solo aporta información cuando hay más de una sala del tipo
+        // El contador solo aporta informacion cuando hay mas de una sala del tipo
         if (datos.cantidad > 1) {
             const cantidad = document.createElement("span");
             cantidad.className = "sala-cantidad";
             cantidad.textContent = datos.cantidad + " salas";
-            nombre.appendChild(cantidad);
+            tituloFila.appendChild(cantidad);
         }
+        cabecera.appendChild(tituloFila);
 
-        const descripcion = document.createElement("p");
-        descripcion.className = "sala-descripcion";
-        descripcion.textContent = datos.descripcion;
+        // Editar y eliminar solo existen para ADMIN (el servidor tambien lo exige)
+        if (esAdmin) {
+            const acciones = document.createElement("div");
+            acciones.className = "sala-acciones";
 
-        identidad.append(nombre, descripcion);
+            const btnEditar = document.createElement("button");
+            btnEditar.type = "button";
+            btnEditar.className = "btn-sala-editar";
+            btnEditar.textContent = "Editar";
+            btnEditar.setAttribute("aria-label", "Editar sala " + datos.tipo);
+            btnEditar.addEventListener("click", () => abrirEditarSala(datos.id));
+
+            const btnEliminar = document.createElement("button");
+            btnEliminar.type = "button";
+            btnEliminar.className = "btn-sala-eliminar";
+            btnEliminar.textContent = "Eliminar";
+            btnEliminar.setAttribute("aria-label", "Eliminar sala " + datos.tipo);
+            btnEliminar.addEventListener("click", () => eliminarSala(datos.id));
+
+            acciones.append(btnEditar, btnEliminar);
+            cabecera.appendChild(acciones);
+        }
 
         const tarifas = document.createElement("div");
         tarifas.className = "sala-tarifas";
@@ -520,11 +634,18 @@ async function MostrarSalas() {
             tarifas.appendChild(tarifa);
         });
 
-        fila.append(identidad, tarifas);
-        panel.appendChild(fila);
+        tarjeta.appendChild(cabecera);
+        if (datos.descripcion) {
+            const descripcion = document.createElement("p");
+            descripcion.className = "sala-descripcion";
+            descripcion.textContent = datos.descripcion;
+            tarjeta.appendChild(descripcion);
+        }
+        tarjeta.appendChild(tarifas);
+        rejilla.appendChild(tarjeta);
     });
 
-    listaSalas.appendChild(panel);
+    listaSalas.appendChild(rejilla);
 }
 
 // ---------- Sesiones ----------
@@ -894,8 +1015,6 @@ async function MostrarSesiones() {
     }
 }
 
-MostrarSalas();
-MostrarSesiones();
 // Devuelve un motivo claro cuando el registro falla
 function motivoErrorCrearUsuario(respuesta, datos) {
     const mensajeBackend = datos && (datos.mensaje || datos.message || datos.error);
@@ -1010,44 +1129,20 @@ async function getRolEmail(email) {
 }
 
 async function getLogin() {
-    const nombre = document.getElementById("user-nombre").textContent
-    if (nombre !== "") {
-        const respuesta = await fetch("http://localhost:8080/api/getrol2/"+nombre);
-        if (!respuesta.ok) {
-            throw new Error("Error " + respuesta.status);
-        } else {
-            try {
-            const nombre = await respuesta.json();
-                return true;
-            } catch (error) {
-                console.log(error);
-            }
-        }   
-    } else {
-        pushNotifyError("Error", "No has iniciado sesion")
-        return false;
-    }
+    if (getToken() && getUsuarioSesion()) return true;
+    pushNotifyError("Error", "No has iniciado sesion");
+    return false;
 }
+
 async function getRolLogin() {
-    const nombre = document.getElementById("user-nombre").textContent
-    if (nombre !== "") {
-        const respuesta = await fetch("http://localhost:8080/api/getrol2/"+nombre);
-        if (!respuesta.ok) {
-            throw new Error("Error " + respuesta.status);
-        } else {
-            try {
-                const rol = await respuesta.json();
-                return rol;
-            } catch (error) {
-                console.log(error);
-            }
-        }   
-    } else {
+    if (!getToken()) {
         cerrarEvento();
         abrirLogin();
-        pushNotifyError("Error", "No has iniciado sesion")
+        pushNotifyError("Error", "No has iniciado sesion");
         return false;
     }
+    const usuario = getUsuarioSesion();
+    return usuario ? usuario.rol : false;
 }
 
 
@@ -1067,34 +1162,126 @@ async function verificarUsuario(nombre, email) {
     // Aceptamos tanto "1" como 1 por seguridad
     return existe === "1" || existe === 1;
 }
-// Funcion para iniciar sesión
-let sesion = false;
-async function iniciarSesion() {
-    const email = document.getElementById("login-email").value;
-    const passwd = document.getElementById("login-passwd").value;
-    const respuesta = await fetch("http://localhost:8080/api/login/"+email+"/"+passwd)
-    if (!respuesta.ok) {
-        throw new Error("Error " + respuesta.status);
-    } else {
-        if(await respuesta.json()) {
-            const rol = await getRolEmail(email)
-            if (rol == "ADMIN") {
-                document.getElementById("admin-pannel").removeAttribute("hidden");
-                sesion = true;
+// ---------- Sesión: login, logout y UI según rol ----------
+
+function aplicarSesionUI() {
+    const usuario = getUsuarioSesion();
+    const token = getToken();
+    const autenticado = Boolean(token && usuario);
+    const primeraVez = document.body.dataset.sesionLista !== "1";
+    const rolAnterior = document.body.dataset.rolSesion || "";
+    document.body.dataset.sesionLista = "1";
+
+    sesion = autenticado;
+    const btnAdmin = document.getElementById("admin-pannel");
+    const btnSalir = document.getElementById("btn-cerrar-sesion");
+
+    if (autenticado) {
+        const nombreVisible = usuario.nombre || usuario.email || "";
+        nombre.textContent = nombreVisible;
+        nombre.title = nombreVisible;
+        nombre.style.display = "inline-block";
+        btntickets.style.display = "inline-flex";
+        button_loggin.style.display = "none";
+        if (btnSalir) btnSalir.hidden = false;
+        if (btnAdmin) {
+            if (usuario.rol === "ADMIN") {
+                btnAdmin.textContent = "Admin Panel";
+                btnAdmin.hidden = false;
+            } else if (usuario.rol === "SUPPORTER") {
+                btnAdmin.textContent = "Work Panel";
+                btnAdmin.hidden = false;
             } else {
-                document.getElementById("modal-admin").remove();
-                sesion = true;
+                btnAdmin.hidden = true;
+                btnAdmin.textContent = "Admin";
             }
-            nombre.style.display = "inline-block";
-            btntickets.style.display = "inline-flex";
-            const nombreUsuario = (await getNombre(email)) + "";
-            nombre.textContent = nombreUsuario;
-            nombre.title = nombreUsuario;
-            button_loggin.style.display = "none";
-            cerrarLogin();
-            ajustarAlturaHeader();
-        } else {
-            pushNotifyError("Error", "No existe ningun usuario con esas credenciales")
+        }
+    } else {
+        nombre.textContent = "";
+        nombre.title = "";
+        nombre.style.display = "none";
+        btntickets.style.display = "none";
+        button_loggin.style.display = "";
+        if (btnSalir) btnSalir.hidden = true;
+        if (btnAdmin) {
+            btnAdmin.hidden = true;
+            btnAdmin.textContent = "Admin";
+        }
+    }
+
+    const rolActual = autenticado ? (usuario.rol || "") : "";
+    document.body.dataset.rolSesion = rolActual;
+    if (!primeraVez && rolActual !== rolAnterior) {
+        MostrarSalas();
+        const modalAdmin = document.getElementById("modal-admin");
+        if (modalAdmin && !modalAdmin.hidden) cerrarAdmin();
+    }
+    actualizarUIResenas();
+    programarAjusteHeader();
+}
+
+async function iniciarSesion() {
+    const email = document.getElementById("login-email").value.trim();
+    const passwd = document.getElementById("login-passwd").value;
+    const caja = document.getElementById("mensaje-login");
+    const boton = document.getElementById("btn-login-entrar");
+    if (caja) { caja.textContent = ""; caja.classList.remove("ok"); }
+    if (!email || !passwd) {
+        if (caja) caja.textContent = "Introduce tu email y tu contraseña.";
+        return;
+    }
+    if (boton && boton.disabled) return;
+    if (boton) { boton.disabled = true; boton.textContent = "Entrando..."; }
+    try {
+        const datos = await apiJson("/api/login", { method: "POST", body: { email, passwd } });
+        if (!datos || !datos.ok || !datos.token || !datos.usuario) {
+            throw new Error("Email o contraseña incorrectos");
+        }
+        guardarSesion(datos.token, datos.usuario);
+        aplicarSesionUI();
+        document.getElementById("form-login").reset();
+        cerrarLogin();
+        PushNotify("Sesión iniciada", "Bienvenido de nuevo, " + (datos.usuario.nombre || datos.usuario.email));
+        await cargarResenas();
+    } catch (error) {
+        if (caja) caja.textContent = error.message || "Email o contraseña incorrectos";
+    } finally {
+        if (boton) { boton.disabled = false; boton.textContent = "Entrar"; }
+    }
+}
+
+async function cerrarSesion() {
+    try {
+        if (getToken()) await apiJson("/api/logout", { method: "POST", auth: true });
+    } catch (_) { /* la sesión local se limpia igualmente */ }
+    limpiarSesionLocal();
+    cerrarAdmin();
+    cerrarTickets();
+    cerrarEvento();
+    cerrarButacas();
+    cerrarModalSala();
+    const carrito = document.querySelector(".carrito");
+    if (carrito && !carrito.hidden) ocultarCarrito();
+    borrarCarro();
+    aplicarSesionUI();
+    PushNotify("Sesión cerrada", "Has cerrado sesión correctamente");
+    await cargarResenas();
+}
+
+async function comprobarSesionServidor() {
+    const token = getToken();
+    if (!token) return;
+    try {
+        const datos = await apiJson("/api/me", { auth: true });
+        if (datos && datos.ok && datos.usuario) {
+            guardarSesion(token, datos.usuario);
+            aplicarSesionUI();
+        }
+    } catch (error) {
+        if (error.status === 401) {
+            limpiarSesionLocal();
+            aplicarSesionUI();
+            await cargarResenas();
         }
     }
 }
@@ -1644,7 +1831,7 @@ async function comprarEntradas(sesionId, seleccion, cantidad, butacaIds) {
     try {
         const resp = await fetch("http://localhost:8080/api/comprar", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: cabecerasAuth({ "Content-Type": "application/json" }),
             body: JSON.stringify({
                 usuario: nombre,
                 sesion_id: Number(sesionId),
@@ -1698,11 +1885,6 @@ const AYUDAS_CONTACTO = {
         asunto: "Ej.: Añadir filtros por género",
         mensaje: "Cuéntanos tu idea para mejorar Taquik y cómo te gustaría que funcionara...",
         ayuda: "Dinos qué mejorarías y cómo lo usarías; todas las ideas suman."
-    },
-    "Reseña": {
-        asunto: "Ej.: Reseña de La Bola Negra",
-        mensaje: "Escribe tu reseña o cuéntanos cómo fue tu experiencia en el cine...",
-        ayuda: "Dinos qué película o sala valoras y comparte tu opinión con libertad."
     }
 };
 
@@ -1782,7 +1964,7 @@ async function enviarContacto() {
     try {
         const respuesta = await fetch("http://localhost:8080/api/contacto", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: cabecerasAuth({ "Content-Type": "application/json" }),
             body: JSON.stringify({
                 nombre: nombre.value.trim(),
                 email: email.value.trim(),
@@ -1809,3 +1991,1075 @@ async function enviarContacto() {
         boton.textContent = "Enviar mensaje";
     }
 }
+
+// ---------- Salas: editar y eliminar (solo ADMIN) ----------
+
+function salaCoincide(sala, id) {
+    const clave = sala.tipo_sala_id != null ? sala.tipo_sala_id : sala.id;
+    return String(clave) === String(id);
+}
+
+function abrirEditarSala(tipoSalaId) {
+    const usuario = getUsuarioSesion();
+    if (!usuario || usuario.rol !== "ADMIN" || !getToken()) {
+        pushNotifyError("Error", "Solo un administrador puede editar salas");
+        return;
+    }
+    const sala = salasCache.find(s => salaCoincide(s, tipoSalaId));
+    if (!sala) {
+        pushNotifyError("Error", "Sala no encontrada");
+        return;
+    }
+    document.getElementById("sala-id").value = tipoSalaId;
+    document.getElementById("sala-nombre").value = sala.tipo || sala.nombre || "";
+    const pAle = Number(sala.precio_aleatorio);
+    const pEle = Number(sala.precio_elegido);
+    document.getElementById("sala-precio-aleatorio").value = Number.isFinite(pAle) ? pAle.toFixed(2) : "";
+    document.getElementById("sala-precio-elegido").value = Number.isFinite(pEle) ? pEle.toFixed(2) : "";
+    document.getElementById("sala-descripcion").value = sala.descripcion || "";
+    const caja = document.getElementById("sala-mensaje");
+    caja.textContent = "";
+    caja.classList.remove("ok");
+    document.getElementById("modal-sala").hidden = false;
+    document.getElementById("sala-nombre").focus();
+}
+
+function cerrarModalSala() {
+    const modal = document.getElementById("modal-sala");
+    if (modal) modal.hidden = true;
+}
+
+async function guardarSala() {
+    const usuario = getUsuarioSesion();
+    if (!usuario || usuario.rol !== "ADMIN" || !getToken()) {
+        pushNotifyError("Error", "Solo un administrador puede editar salas");
+        cerrarModalSala();
+        return;
+    }
+    const id = document.getElementById("sala-id").value;
+    const nombre = document.getElementById("sala-nombre").value.trim();
+    const valorAleatorio = document.getElementById("sala-precio-aleatorio").value;
+    const valorElegido = document.getElementById("sala-precio-elegido").value;
+    const descripcion = document.getElementById("sala-descripcion").value.trim();
+    const caja = document.getElementById("sala-mensaje");
+    const boton = document.getElementById("btn-guardar-sala");
+
+    caja.textContent = "";
+    caja.classList.remove("ok");
+
+    if (!nombre) {
+        caja.textContent = "El nombre de la sala es obligatorio.";
+        return;
+    }
+    if (nombre.length > 100) {
+        caja.textContent = "El nombre de la sala no puede superar los 100 caracteres.";
+        return;
+    }
+    const precioAleatorio = Number(valorAleatorio);
+    const precioElegido = Number(valorElegido);
+    if (valorAleatorio === "" || !Number.isFinite(precioAleatorio) || precioAleatorio < 0 || precioAleatorio > 999.99) {
+        caja.textContent = "El precio aleatorio debe estar entre 0 y 999.99.";
+        return;
+    }
+    if (valorElegido === "" || !Number.isFinite(precioElegido) || precioElegido < 0 || precioElegido > 999.99) {
+        caja.textContent = "El precio elegido debe estar entre 0 y 999.99.";
+        return;
+    }
+    if (descripcion.length > 1000) {
+        caja.textContent = "La descripción no puede superar los 1000 caracteres.";
+        return;
+    }
+    if (boton && boton.disabled) return;
+
+    if (boton) { boton.disabled = true; boton.textContent = "Guardando..."; }
+    try {
+        const datos = await apiJson("/api/salas/" + encodeURIComponent(id), {
+            method: "PUT",
+            auth: true,
+            body: {
+                nombre: nombre,
+                precio_aleatorio: precioAleatorio,
+                precio_elegido: precioElegido,
+                descripcion: descripcion
+            }
+        });
+        cerrarModalSala();
+        PushNotify("Salas", (datos && datos.mensaje) || "Sala actualizada correctamente");
+        await MostrarSalas();
+        MostrarSesiones();
+        if (typeof cargarSelectsCatalogoPanel === "function") cargarSelectsCatalogoPanel();
+    } catch (error) {
+        caja.textContent = error.message || "No se pudo actualizar la sala.";
+    } finally {
+        if (boton) { boton.disabled = false; boton.textContent = "Guardar cambios"; }
+    }
+}
+
+async function eliminarSala(tipoSalaId) {
+    const usuario = getUsuarioSesion();
+    if (!usuario || usuario.rol !== "ADMIN" || !getToken()) {
+        pushNotifyError("Error", "Solo un administrador puede eliminar salas");
+        return;
+    }
+    const sala = salasCache.find(s => salaCoincide(s, tipoSalaId));
+    const nombreSala = sala ? (sala.tipo || sala.nombre || "esta sala") : "esta sala";
+    const resultado = await Swal.fire({
+        title: "¿Eliminar la sala?",
+        text: "Se eliminará \"" + nombreSala + "\" y sus butacas. Si tiene sesiones o tickets asociados no se podrá borrar.",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonText: "Sí, eliminar",
+        cancelButtonText: "Cancelar",
+        background: "#1e293b",
+        color: "#cbd5e1",
+        confirmButtonColor: "#dc2626",
+        cancelButtonColor: "#475569"
+    });
+    if (!resultado.isConfirmed) return;
+
+    try {
+        const datos = await apiJson("/api/salas/" + encodeURIComponent(tipoSalaId), { method: "DELETE", auth: true });
+        PushNotify("Salas", (datos && datos.mensaje) || "Sala eliminada correctamente");
+        await MostrarSalas();
+        MostrarSesiones();
+        if (typeof cargarSelectsCatalogoPanel === "function") cargarSelectsCatalogoPanel();
+    } catch (error) {
+        pushNotifyError("Error", error.message || "No se pudo eliminar la sala");
+    }
+}
+
+// ---------- Reseñas ----------
+
+let resenasCargadas = [];
+let miResena = null;
+
+function formatearFechaHoraAdmin(valor) {
+    if (!valor) return "—";
+    const texto = String(valor).replace("T", " ").trim();
+    const partes = texto.split(/\s+/);
+    const fecha = (partes[0] || "").split("-");
+    const hora = (partes[1] || "").slice(0, 5);
+    if (fecha.length !== 3) return texto || "—";
+    return fecha[2] + "/" + fecha[1] + "/" + fecha[0] + (hora ? " " + hora : "");
+}
+
+function formatearFechaResena(valor) {
+    if (!valor) return "";
+    const texto = String(valor).replace("T", " ").trim();
+    const fecha = (texto.split(/\s+/)[0] || "").split("-");
+    if (fecha.length !== 3) return texto;
+    return fecha[2] + "/" + fecha[1] + "/" + fecha[0];
+}
+
+async function cargarResenas() {
+    const lista = document.getElementById("lista-resenas");
+    const estado = document.getElementById("resenas-estado");
+    if (!lista) return;
+    try {
+        const datos = await apiJson("/api/resenas");
+        resenasCargadas = Array.isArray(datos) ? datos : (datos && Array.isArray(datos.resenias) ? datos.resenias : []);
+    } catch (error) {
+        resenasCargadas = [];
+        miResena = null;
+        if (estado) estado.textContent = "No se pudieron cargar las reseñas.";
+        lista.textContent = "";
+        return;
+    }
+    if (getToken()) {
+        try {
+            const mia = await apiJson("/api/resenas/mia", { auth: true });
+            miResena = mia && mia.resenia ? mia.resenia : null;
+        } catch (_) {
+            miResena = null;
+        }
+    } else {
+        miResena = null;
+    }
+    pintarResenas();
+    actualizarBotonFormularioResena();
+}
+
+function pintarResenas() {
+    const lista = document.getElementById("lista-resenas");
+    const estado = document.getElementById("resenas-estado");
+    if (!lista) return;
+    lista.textContent = "";
+
+    if (estado) {
+        if (resenasCargadas.length === 0) {
+            estado.hidden = false;
+            estado.textContent = "Todavía no hay reseñas publicadas.";
+        } else {
+            estado.hidden = false;
+            estado.textContent = resenasCargadas.length === 1
+                ? "1 reseña publicada"
+                : resenasCargadas.length + " reseñas publicadas";
+        }
+    }
+
+    if (resenasCargadas.length === 0) {
+        const vacio = document.createElement("p");
+        vacio.className = "resenas-vacio";
+        vacio.textContent = "Sé el primero en compartir tu opinión sobre Taquik.";
+        lista.appendChild(vacio);
+        return;
+    }
+
+    const usuario = getUsuarioSesion();
+    const fragmento = document.createDocumentFragment();
+
+    resenasCargadas.forEach(r => {
+        const tarjeta = document.createElement("article");
+        tarjeta.className = "resena-card";
+        const propia = Boolean(usuario && r.usuario_id != null && Number(usuario.id) === Number(r.usuario_id));
+        if (propia) tarjeta.classList.add("resena-propia");
+
+        const cabecera = document.createElement("div");
+        cabecera.className = "resena-card-cabecera";
+
+        const avatar = document.createElement("span");
+        avatar.className = "resena-avatar";
+        avatar.setAttribute("aria-hidden", "true");
+        const nombreAutor = String(r.autor || "Anónimo").trim();
+        avatar.textContent = (nombreAutor.charAt(0) || "?").toUpperCase();
+
+        const identidad = document.createElement("div");
+        identidad.className = "resena-identidad";
+
+        const autor = document.createElement("span");
+        autor.className = "resena-autor";
+        autor.textContent = nombreAutor || "Anónimo";
+        if (propia) {
+            const marca = document.createElement("span");
+            marca.className = "resena-propia-etiqueta";
+            marca.textContent = "Tu reseña";
+            autor.appendChild(marca);
+        }
+
+        const fecha = document.createElement("span");
+        fecha.className = "resena-fecha";
+        fecha.textContent = formatearFechaResena(r.fecha);
+
+        identidad.append(autor, fecha);
+        cabecera.append(avatar, identidad);
+
+        const puntos = Number(r.puntuacion);
+        if (Number.isInteger(puntos) && puntos >= 1 && puntos <= 5) {
+            const estrellas = document.createElement("span");
+            estrellas.className = "resena-puntuacion";
+            estrellas.setAttribute("role", "img");
+            estrellas.setAttribute("aria-label", "Puntuación: " + puntos + " de 5");
+            estrellas.title = puntos + " de 5";
+            for (let i = 1; i <= 5; i++) {
+                const estrella = document.createElement("span");
+                estrella.textContent = "★";
+                if (i > puntos) estrella.className = "resena-estrella-vacia";
+                estrella.setAttribute("aria-hidden", "true");
+                estrellas.appendChild(estrella);
+            }
+            cabecera.appendChild(estrellas);
+        }
+
+        const texto = document.createElement("p");
+        texto.className = "resena-texto";
+        texto.textContent = r.texto || "";
+
+        tarjeta.append(cabecera, texto);
+        fragmento.appendChild(tarjeta);
+    });
+
+    lista.appendChild(fragmento);
+}
+
+function actualizarBotonFormularioResena() {
+    const boton = document.getElementById("btn-escribir-resena");
+    if (boton) boton.textContent = miResena ? "Editar mi reseña" : "Escribir reseña";
+}
+
+function actualizarUIResenas() {
+    const boton = document.getElementById("btn-escribir-resena");
+    const aviso = document.getElementById("resenas-aviso-sesion");
+    const autenticado = Boolean(getToken() && getUsuarioSesion());
+    if (boton) boton.hidden = !autenticado;
+    if (aviso) aviso.hidden = autenticado;
+    if (!autenticado) {
+        const form = document.getElementById("form-resena");
+        if (form && !form.hidden) {
+            form.hidden = true;
+            form.reset();
+            const caja = document.getElementById("resena-mensaje");
+            if (caja) caja.textContent = "";
+        }
+    }
+    actualizarBotonFormularioResena();
+}
+
+function actualizarContadorResena() {
+    const texto = document.getElementById("resena-texto");
+    const contador = document.getElementById("resena-contador");
+    if (!texto || !contador) return;
+    contador.textContent = texto.value.length + " / " + texto.maxLength;
+}
+
+function abrirFormularioResena() {
+    if (!getToken() || !getUsuarioSesion()) return;
+    const form = document.getElementById("form-resena");
+    const texto = document.getElementById("resena-texto");
+    const selectPuntuacion = document.getElementById("resena-puntuacion");
+    const titulo = document.getElementById("resena-form-titulo");
+    const boton = document.getElementById("btn-guardar-resena");
+    const caja = document.getElementById("resena-mensaje");
+    if (!form) return;
+    if (titulo) titulo.textContent = miResena ? "Editar tu reseña" : "Escribir una reseña";
+    if (boton) boton.textContent = miResena ? "Guardar cambios" : "Publicar reseña";
+    if (caja) { caja.textContent = ""; caja.classList.remove("ok"); }
+    if (texto) texto.value = miResena && miResena.texto ? miResena.texto : "";
+    if (selectPuntuacion) selectPuntuacion.value = miResena && miResena.puntuacion != null ? String(miResena.puntuacion) : "";
+    form.hidden = false;
+    actualizarContadorResena();
+    if (texto) texto.focus();
+}
+
+function cerrarFormularioResena() {
+    const form = document.getElementById("form-resena");
+    const caja = document.getElementById("resena-mensaje");
+    if (form) {
+        form.hidden = true;
+        form.reset();
+    }
+    if (caja) { caja.textContent = ""; caja.classList.remove("ok"); }
+    actualizarContadorResena();
+    actualizarBotonFormularioResena();
+}
+
+function alternarFormularioResena() {
+    if (!getToken() || !getUsuarioSesion()) {
+        pushNotifyError("Error", "Inicia sesión para escribir una reseña");
+        abrirLogin();
+        return;
+    }
+    const form = document.getElementById("form-resena");
+    if (!form) return;
+    if (form.hidden) abrirFormularioResena();
+    else cerrarFormularioResena();
+}
+
+async function guardarResena() {
+    if (!getToken() || !getUsuarioSesion()) {
+        pushNotifyError("Error", "Debes iniciar sesión para escribir una reseña");
+        abrirLogin();
+        return;
+    }
+    const caja = document.getElementById("resena-mensaje");
+    const boton = document.getElementById("btn-guardar-resena");
+    const texto = document.getElementById("resena-texto").value.trim();
+    const selectPuntuacion = document.getElementById("resena-puntuacion");
+
+    if (caja) { caja.textContent = ""; caja.classList.remove("ok"); }
+    if (texto.length < 5) {
+        if (caja) caja.textContent = "La reseña debe tener al menos 5 caracteres.";
+        return;
+    }
+    if (texto.length > 1000) {
+        if (caja) caja.textContent = "La reseña no puede superar los 1000 caracteres.";
+        return;
+    }
+    let puntuacion = null;
+    if (selectPuntuacion && selectPuntuacion.value !== "") {
+        puntuacion = Number(selectPuntuacion.value);
+        if (!Number.isInteger(puntuacion) || puntuacion < 1 || puntuacion > 5) {
+            if (caja) caja.textContent = "La puntuación debe ser un número entero entre 1 y 5.";
+            return;
+        }
+    }
+    if (boton && boton.disabled) return;
+    if (boton) { boton.disabled = true; boton.textContent = "Guardando..."; }
+
+    try {
+        let datos;
+        try {
+            datos = await apiJson("/api/resenas", {
+                method: "POST",
+                auth: true,
+                body: { texto: texto, puntuacion: puntuacion }
+            });
+        } catch (error) {
+            const requiereConfirmacion = error.status === 409 && error.datos && error.datos.requiereConfirmacion;
+            if (!requiereConfirmacion) throw error;
+            const resultado = await Swal.fire({
+                title: "¿Seguro que quieres cambiar tu reseña anterior?",
+                text: "Tu reseña actual se sustituirá por la nueva.",
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonText: "Sí, cambiarla",
+                cancelButtonText: "Cancelar",
+                background: "#1e293b",
+                color: "#cbd5e1",
+                confirmButtonColor: "#f97316",
+                cancelButtonColor: "#475569"
+            });
+            if (!resultado.isConfirmed) {
+                if (caja) caja.textContent = "No se ha cambiado tu reseña.";
+                return;
+            }
+            datos = await apiJson("/api/resenas", {
+                method: "POST",
+                auth: true,
+                body: { texto: texto, puntuacion: puntuacion, confirmar: true }
+            });
+        }
+        const actualizada = Boolean(datos && datos.actualizada);
+        PushNotify("Reseñas", (datos && datos.mensaje) || (actualizada ? "Tu reseña se ha actualizado correctamente" : "Tu reseña se ha publicado correctamente"));
+        cerrarFormularioResena();
+        await cargarResenas();
+    } catch (error) {
+        if (caja) caja.textContent = error.message || "No se pudo guardar la reseña.";
+    } finally {
+        if (boton) {
+            boton.disabled = false;
+            boton.textContent = miResena ? "Guardar cambios" : "Publicar reseña";
+        }
+    }
+}
+
+
+// ---------- Panel de staff: Admin Panel / Work Panel ----------
+
+let reportesCache = [];
+let reporteSeleccionadoId = null;
+let filtroReportesActual = "pendientes";
+let peticionReportes = 0;
+let accionReporteEnCurso = false;
+let tabAdminActual = "reportes";
+
+function crearNodo(etiqueta, clase, texto) {
+    const nodo = document.createElement(etiqueta);
+    if (clase) nodo.className = clase;
+    if (texto !== undefined && texto !== null) nodo.textContent = texto;
+    return nodo;
+}
+
+function crearChip(clase, texto) {
+    return crearNodo("span", "chip " + (clase || ""), texto);
+}
+
+function chipEstadoReporte(estado) {
+    const clave = String(estado || "").toUpperCase();
+    const mapa = {
+        PENDIENTE: ["chip-pendiente", "Pendiente"],
+        EN_CURSO: ["chip-curso", "En curso"],
+        RESUELTO: ["chip-resuelto", "Resuelto"],
+        DESESTIMADO: ["chip-desestimado", "Desestimado"]
+    };
+    const par = mapa[clave] || ["chip-pendiente", clave || "—"];
+    return crearChip(par[0], par[1]);
+}
+
+function chipRol(rol) {
+    const clave = String(rol || "").toUpperCase();
+    if (clave === "ADMIN") return crearChip("chip-admin", "Administrador");
+    if (clave === "SUPPORTER") return crearChip("chip-supporter", "Supporter");
+    return crearChip("chip-cliente", "Cliente");
+}
+
+function prepararPanelStaff(rol) {
+    const esAdmin = rol === "ADMIN";
+    const titulo = document.getElementById("admin-titulo");
+    if (titulo) titulo.textContent = esAdmin ? "Admin Panel" : "Work Panel";
+    const nota = document.getElementById("admin-rol-nota");
+    if (nota) nota.hidden = esAdmin;
+    const tabCatalogo = document.getElementById("admin-tab-catalogo");
+    if (tabCatalogo) tabCatalogo.hidden = !esAdmin;
+    document.querySelectorAll("#modal-admin [data-solo-admin]").forEach(nodo => { nodo.hidden = !esAdmin; });
+    const introUsuarios = document.getElementById("admin-usuarios-intro");
+    if (introUsuarios) {
+        introUsuarios.textContent = esAdmin
+            ? "Consulta los usuarios registrados, cambia su rol entre Cliente y Supporter o elimina cuentas sin registros asociados."
+            : "Consulta los usuarios registrados. Solo un administrador puede cambiar roles, crear o eliminar usuarios.";
+    }
+    reporteSeleccionadoId = null;
+    filtroReportesActual = "pendientes";
+    const detalle = document.getElementById("reporte-detalle");
+    if (detalle) {
+        detalle.textContent = "";
+        detalle.appendChild(crearNodo("p", "admin-vacio", "Selecciona un reporte de la lista para ver su detalle y las acciones disponibles."));
+    }
+    if (esAdmin && typeof crearOpcionesCategoria === "function") crearOpcionesCategoria();
+    if (esAdmin && typeof cargarSelectsCatalogoPanel === "function") cargarSelectsCatalogoPanel();
+    cambiarTabAdmin("reportes");
+}
+
+function cambiarTabAdmin(tab) {
+    const usuario = getUsuarioSesion() || {};
+    const esAdmin = usuario.rol === "ADMIN";
+    if (tab === "catalogo" && !esAdmin) tab = "reportes";
+    tabAdminActual = tab;
+    document.querySelectorAll("#modal-admin .admin-tab").forEach(boton => {
+        const activo = boton.dataset.tab === tab;
+        boton.classList.toggle("activo", activo);
+        boton.setAttribute("aria-selected", String(activo));
+    });
+    ["reportes", "tickets", "usuarios", "catalogo"].forEach(nombre => {
+        const panel = document.getElementById("admin-panel-" + nombre);
+        if (panel) panel.hidden = nombre !== tab;
+    });
+    if (tab === "reportes") {
+        cargarReportes();
+    } else if (tab === "tickets") {
+        cargarTicketsStaff();
+    } else if (tab === "usuarios") {
+        cargarUsuariosAdmin();
+    } else if (tab === "catalogo") {
+        if (typeof crearOpcionesCategoria === "function") crearOpcionesCategoria();
+        if (typeof cargarSelectsCatalogoPanel === "function") cargarSelectsCatalogoPanel();
+    }
+}
+
+function cumpleFiltroReporte(r, filtro) {
+    const estado = String(r.estado || "").toUpperCase();
+    if (filtro === "pendientes") return estado === "PENDIENTE";
+    if (filtro === "mios") return estado === "EN_CURSO" && Boolean(r.es_responsable);
+    if (filtro === "otros") return estado === "EN_CURSO" && !r.es_responsable;
+    if (filtro === "resueltos") return estado === "RESUELTO";
+    if (filtro === "desestimados") return estado === "DESESTIMADO";
+    return true;
+}
+
+async function cargarReportes() {
+    const lista = document.getElementById("reportes-lista");
+    if (!lista || !getToken()) return;
+    const peticion = ++peticionReportes;
+    if (reportesCache.length === 0) {
+        lista.textContent = "";
+        lista.appendChild(crearNodo("p", "admin-vacio", "Cargando reportes..."));
+    }
+    try {
+        const datos = await apiJson("/api/reportes", { auth: true });
+        if (peticion !== peticionReportes) return;
+        reportesCache = Array.isArray(datos) ? datos : [];
+    } catch (error) {
+        if (peticion !== peticionReportes) return;
+        if (error.status === 401 || error.status === 403) {
+            cuentaSesionInvalida(error.message);
+            return;
+        }
+        lista.textContent = "";
+        lista.appendChild(crearNodo("p", "admin-vacio", error.message || "No se pudieron cargar los reportes."));
+        return;
+    }
+    if (reporteSeleccionadoId != null) {
+        const actual = reportesCache.find(r => r.id === reporteSeleccionadoId);
+        if (actual) pintarDetalleReporte(actual);
+    }
+    pintarListaReportes();
+}
+
+function pintarListaReportes() {
+    const cont = document.getElementById("reportes-lista");
+    if (!cont) return;
+    cont.textContent = "";
+    ["pendientes", "mios", "otros", "resueltos", "desestimados"].forEach(filtro => {
+        const cuenta = reportesCache.filter(r => cumpleFiltroReporte(r, filtro)).length;
+        const nodo = document.querySelector('#modal-admin [data-cuenta="' + filtro + '"]');
+        if (nodo) nodo.textContent = String(cuenta);
+    });
+    document.querySelectorAll("#modal-admin .filtro-reporte").forEach(boton => {
+        const activo = boton.dataset.filtro === filtroReportesActual;
+        boton.classList.toggle("activo", activo);
+        boton.setAttribute("aria-pressed", String(activo));
+    });
+
+    const visibles = reportesCache.filter(r => cumpleFiltroReporte(r, filtroReportesActual));
+    if (visibles.length === 0) {
+        cont.appendChild(crearNodo("p", "admin-vacio", "No hay reportes en esta bandeja."));
+        return;
+    }
+    visibles.forEach(r => {
+        const item = crearNodo("article", "reporte-item");
+        item.tabIndex = 0;
+        item.setAttribute("role", "button");
+        if (r.id === reporteSeleccionadoId) item.classList.add("activo");
+
+        const top = crearNodo("div", "reporte-item-top");
+        top.append(crearNodo("span", "chip chip-tipo", r.tipo || "Consulta"), chipEstadoReporte(r.estado));
+        const titulo = crearNodo("h4", null, "#" + r.id + " · " + (r.asunto || r.tipo || "Sin asunto"));
+        const desc = crearNodo("p", "reporte-item-desc", r.descripcion || "");
+        const pie = crearNodo("div", "reporte-item-pie");
+        pie.append(crearNodo("span", null, r.solicitante_nombre || r.contacto_nombre || "Invitado"), crearNodo("span", null, formatearFechaHoraAdmin(r.fecha_creacion)));
+        const responsable = crearNodo("p", "reporte-item-responsable", r.responsable_nombre ? "Responsable: " + r.responsable_nombre : "Sin responsable asignado");
+
+        item.append(top, titulo, desc, pie, responsable);
+        const seleccionar = () => seleccionarReporte(r.id);
+        item.addEventListener("click", seleccionar);
+        item.addEventListener("keydown", evento => {
+            if (evento.key === "Enter" || evento.key === " ") {
+                evento.preventDefault();
+                seleccionar();
+            }
+        });
+        cont.appendChild(item);
+    });
+}
+
+function cambiarFiltroReportes(filtro) {
+    filtroReportesActual = filtro;
+    pintarListaReportes();
+}
+
+function seleccionarReporte(id) {
+    const reporte = reportesCache.find(r => r.id === id);
+    if (!reporte) return;
+    reporteSeleccionadoId = id;
+    pintarListaReportes();
+    pintarDetalleReporte(reporte);
+}
+
+function datoReporte(etiqueta, valor) {
+    const caja = crearNodo("div", "reporte-dato");
+    caja.append(crearNodo("span", "reporte-dato-etiqueta", etiqueta), crearNodo("strong", "reporte-dato-valor", valor || "—"));
+    return caja;
+}
+
+function pintarDetalleReporte(r) {
+    const cont = document.getElementById("reporte-detalle");
+    if (!cont) return;
+    // Conserva lo que el usuario esté escribiendo si se repinta el mismo reporte
+    const tarjetaPrevia = cont.querySelector(".reporte-detalle-card");
+    const campoComentarioPrevio = document.getElementById("reporte-comentario");
+    const campoSugerenciaPrevio = document.getElementById("reporte-sugerencia");
+    const borrador = {
+        id: tarjetaPrevia ? tarjetaPrevia.dataset.reporteId || null : null,
+        comentario: campoComentarioPrevio ? campoComentarioPrevio.value : "",
+        sugerencia: campoSugerenciaPrevio ? campoSugerenciaPrevio.value : ""
+    };
+    cont.textContent = "";
+    const tarjeta = crearNodo("div", "reporte-detalle-card");
+    tarjeta.dataset.reporteId = String(r.id);
+
+    const top = crearNodo("div", "reporte-detalle-top");
+    const titulo = crearNodo("h3", null, "Reporte #" + r.id + (r.asunto ? " · " + r.asunto : ""));
+    const chips = crearNodo("div", "reporte-chips");
+    chips.append(chipEstadoReporte(r.estado), crearNodo("span", "chip chip-tipo", r.tipo || "Consulta"));
+    top.append(titulo, chips);
+    tarjeta.appendChild(top);
+
+    const meta = crearNodo("div", "reporte-meta-grid");
+    const solicitante = (r.solicitante_nombre || "Invitado") + (r.solicitante_email ? " · " + r.solicitante_email : "");
+    const contacto = (r.contacto_nombre || r.solicitante_nombre || "—") + (r.contacto_email ? " · " + r.contacto_email : "");
+    meta.append(
+        datoReporte("Solicitante", solicitante),
+        datoReporte("Contacto", contacto),
+        datoReporte("Responsable actual", r.responsable_nombre || "Sin asignar"),
+        datoReporte("Tipo", r.tipo || "—"),
+        datoReporte("Creado", formatearFechaHoraAdmin(r.fecha_creacion)),
+        datoReporte("Última actualización", formatearFechaHoraAdmin(r.fecha_actualizacion))
+    );
+    tarjeta.appendChild(meta);
+
+    const bloqueDesc = crearNodo("div", "reporte-bloque");
+    bloqueDesc.appendChild(crearNodo("h4", null, "Descripción"));
+    bloqueDesc.appendChild(crearNodo("p", "reporte-texto", r.descripcion || "Sin descripción."));
+    tarjeta.appendChild(bloqueDesc);
+
+    const bloqueSug = crearNodo("div", "reporte-bloque");
+    bloqueSug.appendChild(crearNodo("h4", null, "Sugerencias para el responsable"));
+    const sugerencias = Array.isArray(r.sugerencias) ? r.sugerencias : [];
+    if (r.puede_ver_sugerencias) {
+        if (sugerencias.length === 0) {
+            bloqueSug.appendChild(crearNodo("p", "reporte-nota", "Todavía no hay sugerencias para este reporte."));
+        } else {
+            const listaSug = crearNodo("div", "reporte-sugerencias-lista");
+            sugerencias.forEach(s => {
+                const item = crearNodo("div", "reporte-sugerencia");
+                item.appendChild(crearNodo("p", "reporte-sugerencia-texto", s.texto || ""));
+                item.appendChild(crearNodo("span", "reporte-sugerencia-meta", (s.usuario_nombre || "Staff") + " · " + formatearFechaHoraAdmin(s.fecha)));
+                listaSug.appendChild(item);
+            });
+            bloqueSug.appendChild(listaSug);
+        }
+    } else {
+        bloqueSug.appendChild(crearNodo("p", "reporte-nota", "Solo el responsable del reporte y administración pueden ver el contenido de las sugerencias."));
+    }
+    if (r.puede_sugerir) {
+        const campo = crearNodo("textarea", "reporte-campo");
+        campo.id = "reporte-sugerencia";
+        campo.maxLength = 1000;
+        campo.rows = 2;
+        campo.placeholder = "Escribe una sugerencia para el responsable (3 a 1000 caracteres)...";
+        campo.setAttribute("aria-label", "Sugerencia para el responsable");
+        const btn = crearNodo("button", "btn-admin-secundario", "Enviar sugerencia");
+        btn.type = "button";
+        btn.addEventListener("click", () => {
+            const texto = campo.value.trim();
+            if (texto.length < 3) { pushNotifyError("Sugerencia", "Escribe al menos 3 caracteres en la sugerencia."); campo.focus(); return; }
+            if (texto.length > 1000) { pushNotifyError("Sugerencia", "La sugerencia no puede superar los 1000 caracteres."); return; }
+            accionReporte(r.id, "sugerir", texto);
+        });
+        const fila = crearNodo("div", "reporte-sugerencia-envio");
+        fila.append(campo, btn);
+        bloqueSug.appendChild(fila);
+    }
+    tarjeta.appendChild(bloqueSug);
+
+    const bloqueAcc = crearNodo("div", "reporte-bloque");
+    bloqueAcc.appendChild(crearNodo("h4", null, "Acciones"));
+    const finalizado = String(r.estado || "").toUpperCase() === "RESUELTO" || String(r.estado || "").toUpperCase() === "DESESTIMADO";
+    if (finalizado) {
+        bloqueAcc.appendChild(crearNodo("p", "reporte-nota", "Este reporte está cerrado (" + r.estado + "). Su historial se conserva solo para consulta."));
+    } else {
+        const botones = crearNodo("div", "reporte-botones");
+        if (r.puede_asumir) {
+            const btnAsumir = crearNodo("button", "btn-admin-principal", "Asumir reporte");
+            btnAsumir.type = "button";
+            btnAsumir.addEventListener("click", () => accionReporte(r.id, "asumir"));
+            botones.appendChild(btnAsumir);
+        }
+        let campoComentario = null;
+        if (r.puede_responder) {
+            const etiqueta = crearNodo("label", "reporte-campo-etiqueta", "Respuesta o comentario");
+            etiqueta.setAttribute("for", "reporte-comentario");
+            campoComentario = crearNodo("textarea", "reporte-campo");
+            campoComentario.id = "reporte-comentario";
+            campoComentario.maxLength = 2000;
+            campoComentario.rows = 3;
+            campoComentario.placeholder = "Respuesta (obligatoria al responder) o comentario para resolver, desestimar o delegar (opcional)...";
+            bloqueAcc.append(etiqueta, campoComentario);
+            const btnResponder = crearNodo("button", "btn-admin-principal", "Responder");
+            btnResponder.type = "button";
+            btnResponder.addEventListener("click", () => {
+                const texto = campoComentario.value.trim();
+                if (texto.length < 2) { pushNotifyError("Respuesta", "Escribe una respuesta de al menos 2 caracteres."); campoComentario.focus(); return; }
+                if (texto.length > 2000) { pushNotifyError("Respuesta", "La respuesta no puede superar los 2000 caracteres."); return; }
+                accionReporte(r.id, "responder", texto);
+            });
+            botones.appendChild(btnResponder);
+        }
+        if (r.puede_resolver) {
+            const leerComentario = () => (campoComentario ? campoComentario.value.trim() : "");
+            const btnResolver = crearNodo("button", "btn-admin-exito", "Resolver");
+            btnResolver.type = "button";
+            btnResolver.addEventListener("click", () => accionReporte(r.id, "resolver", leerComentario()));
+            const btnDesestimar = crearNodo("button", "btn-admin-peligro", "Desestimar");
+            btnDesestimar.type = "button";
+            btnDesestimar.addEventListener("click", () => accionReporte(r.id, "desestimar", leerComentario()));
+            botones.append(btnResolver, btnDesestimar);
+            if (r.responsable_id != null) {
+                const btnDelegar = crearNodo("button", "btn-admin-secundario", "Delegar a Pendientes");
+                btnDelegar.type = "button";
+                btnDelegar.addEventListener("click", () => accionReporte(r.id, "delegar", leerComentario()));
+                botones.appendChild(btnDelegar);
+            }
+        }
+        if (botones.childNodes.length > 0) bloqueAcc.appendChild(botones);
+        else bloqueAcc.appendChild(crearNodo("p", "reporte-nota", "No tienes acciones disponibles sobre este reporte."));
+        if (!r.puede_resolver && r.puede_responder) {
+            bloqueAcc.appendChild(crearNodo("p", "reporte-nota", "Solo el responsable actual o un administrador pueden resolver, desestimar o delegar este reporte."));
+        }
+    }
+    tarjeta.appendChild(bloqueAcc);
+
+    const bloqueHist = crearNodo("div", "reporte-bloque");
+    bloqueHist.appendChild(crearNodo("h4", null, "Historial"));
+    const historial = Array.isArray(r.historial) ? r.historial : [];
+    if (historial.length === 0) {
+        bloqueHist.appendChild(crearNodo("p", "reporte-nota", "Sin movimientos registrados."));
+    } else {
+        const nombresAccion = {
+            CREADO: "Reporte creado",
+            ASUMIDO: "Asumido",
+            SUGERENCIA: "Sugerencia añadida",
+            RESPUESTA: "Respuesta",
+            RESUELTO: "Resuelto",
+            DESESTIMADO: "Desestimado",
+            DELEGADO: "Devuelto a Pendientes"
+        };
+        const listaHist = crearNodo("div", "reporte-historial");
+        historial.forEach(h => {
+            const item = crearNodo("div", "historial-item");
+            const accion = String(h.accion || "").toUpperCase();
+            const cabecera = crearNodo("div", "historial-cabecera");
+            cabecera.append(crearNodo("strong", null, nombresAccion[accion] || accion || "Movimiento"), crearNodo("span", "historial-fecha", formatearFechaHoraAdmin(h.fecha)));
+            item.appendChild(cabecera);
+            item.appendChild(crearNodo("span", "historial-usuario", h.usuario_nombre || "Sistema"));
+            if (h.detalle) item.appendChild(crearNodo("p", "historial-detalle", h.detalle));
+            listaHist.appendChild(item);
+        });
+        bloqueHist.appendChild(listaHist);
+    }
+    tarjeta.appendChild(bloqueHist);
+    cont.appendChild(tarjeta);
+    if (String(borrador.id) === String(r.id)) {
+        const comentario = document.getElementById("reporte-comentario");
+        if (comentario && borrador.comentario) comentario.value = borrador.comentario;
+        const sugerencia = document.getElementById("reporte-sugerencia");
+        if (sugerencia && borrador.sugerencia) sugerencia.value = borrador.sugerencia;
+    }
+}
+
+async function accionReporte(id, accion, texto) {
+    if (accionReporteEnCurso) return;
+    if (!getToken()) { pushNotifyError("Error", "Debes iniciar sesión para realizar esta acción"); return; }
+    accionReporteEnCurso = true;
+    try {
+        const opciones = { method: "POST", auth: true };
+        if (accion !== "asumir") opciones.body = { texto: texto || "" };
+        const datos = await apiJson("/api/reportes/" + id + "/" + accion, opciones);
+        PushNotify("Reportes", (datos && datos.mensaje) || "Acción realizada correctamente");
+        if (accion === "asumir") filtroReportesActual = "mios";
+        else if (accion === "delegar") filtroReportesActual = "pendientes";
+        else if (accion === "resolver") filtroReportesActual = "resueltos";
+        else if (accion === "desestimar") filtroReportesActual = "desestimados";
+        if (datos && datos.reporte) {
+            const indice = reportesCache.findIndex(r => r.id === id);
+            if (indice >= 0) reportesCache[indice] = datos.reporte;
+            reporteSeleccionadoId = id;
+            // El campo que se acaba de enviar se vacía; los demás borradores se conservan
+            if (accion === "responder") {
+                const campo = document.getElementById("reporte-comentario");
+                if (campo) campo.value = "";
+            } else if (accion === "sugerir") {
+                const campo = document.getElementById("reporte-sugerencia");
+                if (campo) campo.value = "";
+            }
+            pintarDetalleReporte(datos.reporte);
+            // Refresca contadores y bandeja con la caché ya actualizada, sin otra
+            // petición asíncrona que pueda repintar encima mientras se escribe.
+            pintarListaReportes();
+        } else {
+            await cargarReportes();
+        }
+    } catch (error) {
+        if (error.status === 401 || error.status === 403 && !String(error.message || "").toLowerCase().includes("responsable")) {
+            /* permisos de staff: refrescar sesión si ha caducado */
+            if (error.status === 401) cuentaSesionInvalida(error.message);
+            else pushNotifyError("Error", error.message || "No se pudo completar la acción");
+        } else {
+            pushNotifyError("Error", error.message || "No se pudo completar la acción");
+        }
+    } finally {
+        accionReporteEnCurso = false;
+    }
+}
+
+function cuentaSesionInvalida(mensaje) {
+    limpiarSesionLocal();
+    aplicarSesionUI();
+    cerrarAdmin();
+    pushNotifyError("Sesión", mensaje || "Tu sesión ha caducado. Vuelve a iniciar sesión.");
+}
+
+
+// ---------- Tickets (staff) ----------
+
+let ticketsStaffCache = [];
+
+async function cargarTicketsStaff() {
+    const cont = document.getElementById("admin-tickets-lista");
+    if (!cont || !getToken()) return;
+    cont.textContent = "";
+    cont.appendChild(crearNodo("p", "admin-vacio", "Cargando tickets..."));
+    try {
+        const datos = await apiJson("/api/tickets", { auth: true });
+        ticketsStaffCache = Array.isArray(datos) ? datos : [];
+        pintarTicketsStaff();
+    } catch (error) {
+        if (error.status === 401) { cuentaSesionInvalida(error.message); return; }
+        cont.textContent = "";
+        cont.appendChild(crearNodo("p", "admin-vacio", error.message || "No se pudieron cargar los tickets."));
+    }
+}
+
+function formatearPrecio(valor) {
+    const numero = Number(valor);
+    if (!Number.isFinite(numero)) return "—";
+    return numero.toFixed(2).replace(".", ",") + " €";
+}
+
+function pintarTicketsStaff() {
+    const cont = document.getElementById("admin-tickets-lista");
+    if (!cont) return;
+    cont.textContent = "";
+    if (ticketsStaffCache.length === 0) {
+        cont.appendChild(crearNodo("p", "admin-vacio", "No hay tickets emitidos."));
+        return;
+    }
+    ticketsStaffCache.forEach(t => {
+        const tarjeta = crearNodo("article", "admin-ticket");
+
+        const img = document.createElement("img");
+        img.className = "admin-ticket-img";
+        img.src = t.imagen || "imagenes/Logo.png";
+        img.alt = "Cartel de " + (t.pelicula || "la película");
+        img.loading = "lazy";
+        img.addEventListener("error", () => { img.src = "imagenes/Logo.png"; }, { once: true });
+
+        const info = crearNodo("div", "admin-ticket-info");
+        const titulo = crearNodo("h4", null, (t.pelicula || "Película") + " · " + (t.sala || "Sala") + (t.tipo_sala ? " (" + t.tipo_sala + ")" : ""));
+        info.appendChild(titulo);
+        info.appendChild(crearNodo("p", "admin-ticket-linea", "Cliente: " + (t.usuario || "—") + (t.usuario_email ? " · " + t.usuario_email : "")));
+        info.appendChild(crearNodo("p", "admin-ticket-linea", "Sesión: " + formatearFechaHoraAdmin(t.fecha_hora)));
+        info.appendChild(crearNodo("p", "admin-ticket-linea", "Butaca: fila " + (t.fila || "—") + ", nº " + (t.numero_butaca != null ? t.numero_butaca : "—") + " · " + (t.seleccion || "—")));
+        info.appendChild(crearNodo("p", "admin-ticket-linea admin-ticket-precio", "Importe: " + formatearPrecio(t.precio_total)));
+
+        const btn = crearNodo("button", "btn-admin-peligro", "Procesar devolución");
+        btn.type = "button";
+        btn.addEventListener("click", () => procesarDevolucionTicket(t.id, t.pelicula));
+
+        tarjeta.append(img, info, btn);
+        cont.appendChild(tarjeta);
+    });
+}
+
+async function procesarDevolucionTicket(id, pelicula) {
+    if (!getToken()) { pushNotifyError("Error", "Debes iniciar sesión para realizar esta acción"); return; }
+    const resultado = await Swal.fire({
+        title: "¿Procesar la devolución?",
+        text: "Se eliminará el ticket" + (pelicula ? " de \"" + pelicula + "\"" : "") + " y la butaca quedará libre de nuevo.",
+        icon: "question",
+        showCancelButton: true,
+        confirmButtonText: "Sí, procesar",
+        cancelButtonText: "Cancelar",
+        background: "#1e293b",
+        color: "#cbd5e1",
+        confirmButtonColor: "#f97316",
+        cancelButtonColor: "#475569"
+    });
+    if (!resultado.isConfirmed) return;
+    try {
+        const datos = await apiJson("/api/ticket/" + id, { method: "DELETE", auth: true });
+        PushNotify("Devolución", (datos && datos.mensaje) || "Ticket eliminado");
+        await cargarTicketsStaff();
+    } catch (error) {
+        if (error.status === 401) { cuentaSesionInvalida(error.message); return; }
+        pushNotifyError("Error", error.message || "No se pudo procesar la devolución");
+    }
+}
+
+// ---------- Usuarios (staff; cambios solo ADMIN) ----------
+
+let usuariosAdminCache = [];
+
+async function cargarUsuariosAdmin() {
+    const cont = document.getElementById("admin-usuarios-lista");
+    if (!cont || !getToken()) return;
+    cont.textContent = "";
+    cont.appendChild(crearNodo("p", "admin-vacio", "Cargando usuarios..."));
+    try {
+        const datos = await apiJson("/api/usuarios", { auth: true });
+        usuariosAdminCache = Array.isArray(datos) ? datos : [];
+        pintarUsuariosAdmin();
+    } catch (error) {
+        if (error.status === 401) { cuentaSesionInvalida(error.message); return; }
+        cont.textContent = "";
+        cont.appendChild(crearNodo("p", "admin-vacio", error.message || "No se pudieron cargar los usuarios."));
+    }
+}
+
+function pintarUsuariosAdmin() {
+    const cont = document.getElementById("admin-usuarios-lista");
+    if (!cont) return;
+    cont.textContent = "";
+    if (usuariosAdminCache.length === 0) {
+        cont.appendChild(crearNodo("p", "admin-vacio", "No hay usuarios registrados."));
+        return;
+    }
+    const yo = getUsuarioSesion() || {};
+    const esAdmin = yo.rol === "ADMIN";
+    usuariosAdminCache.forEach(u => {
+        const tarjeta = crearNodo("article", "admin-usuario");
+
+        const info = crearNodo("div", "admin-usuario-info");
+        const nombreFila = crearNodo("div", "admin-usuario-nombre");
+        nombreFila.append(crearNodo("h4", null, u.nombre || "Sin nombre"), chipRol(u.rol));
+        info.appendChild(nombreFila);
+        info.appendChild(crearNodo("p", "admin-usuario-email", u.email || "—"));
+        info.appendChild(crearNodo("p", "admin-usuario-meta", "Reseñas: " + (u.resenias != null ? u.resenias : 0) + " · Reportes: " + (u.reportes != null ? u.reportes : 0)));
+
+        const acciones = crearNodo("div", "admin-usuario-acciones");
+        const esAdminObjetivo = String(u.rol || "").toUpperCase() === "ADMIN";
+        const esMismoUsuario = yo.id != null && Number(yo.id) === Number(u.id);
+        if (esAdmin && !esAdminObjetivo && !esMismoUsuario) {
+            const selector = crearNodo("select", "admin-usuario-select");
+            selector.setAttribute("aria-label", "Rol de " + (u.nombre || u.email || "usuario"));
+            [["CLIENTE", "Cliente"], ["SUPPORTER", "Supporter"]].forEach(([valor, etiqueta]) => {
+                const opcion = document.createElement("option");
+                opcion.value = valor;
+                opcion.textContent = etiqueta;
+                if (String(u.rol || "").toUpperCase() === valor) opcion.selected = true;
+                selector.appendChild(opcion);
+            });
+            const btnRol = crearNodo("button", "btn-admin-secundario", "Cambiar rol");
+            btnRol.type = "button";
+            btnRol.addEventListener("click", () => cambiarRolUsuario(u.id, selector.value));
+            const btnEliminar = crearNodo("button", "btn-admin-peligro", "Eliminar");
+            btnEliminar.type = "button";
+            btnEliminar.addEventListener("click", () => eliminarUsuarioAdmin(u.id, u.nombre || u.email || "este usuario"));
+            acciones.append(selector, btnRol, btnEliminar);
+        } else {
+            let nota = "Solo lectura";
+            if (esAdminObjetivo) nota = "Administrador (sin cambios)";
+            else if (esMismoUsuario) nota = "Tu cuenta";
+            acciones.appendChild(crearNodo("span", "admin-usuario-nota", nota));
+        }
+
+        tarjeta.append(info, acciones);
+        cont.appendChild(tarjeta);
+    });
+}
+
+async function cambiarRolUsuario(id, rol) {
+    const yo = getUsuarioSesion();
+    if (!yo || yo.rol !== "ADMIN") {
+        pushNotifyError("Error", "Solo un administrador puede realizar esta acción");
+        return;
+    }
+    try {
+        const datos = await apiJson("/api/usuarios/" + id + "/rol", { method: "PUT", auth: true, body: { rol: rol } });
+        PushNotify("Usuarios", (datos && datos.mensaje) || "Rol actualizado");
+        await cargarUsuariosAdmin();
+    } catch (error) {
+        if (error.status === 401) { cuentaSesionInvalida(error.message); return; }
+        pushNotifyError("Error", error.message || "No se pudo cambiar el rol");
+    }
+}
+
+async function eliminarUsuarioAdmin(id, nombreUsuario) {
+    const yo = getUsuarioSesion();
+    if (!yo || yo.rol !== "ADMIN") {
+        pushNotifyError("Error", "Solo un administrador puede realizar esta acción");
+        return;
+    }
+    const resultado = await Swal.fire({
+        title: "¿Eliminar el usuario?",
+        text: "Se eliminará la cuenta de \"" + nombreUsuario + "\". Esta acción no se puede deshacer.",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonText: "Sí, eliminar",
+        cancelButtonText: "Cancelar",
+        background: "#1e293b",
+        color: "#cbd5e1",
+        confirmButtonColor: "#dc2626",
+        cancelButtonColor: "#475569"
+    });
+    if (!resultado.isConfirmed) return;
+    try {
+        const datos = await apiJson("/api/usuario/" + id, { method: "DELETE", auth: true });
+        PushNotify("Usuarios", (datos && datos.mensaje) || "Usuario eliminado");
+        await cargarUsuariosAdmin();
+    } catch (error) {
+        if (error.status === 401) { cuentaSesionInvalida(error.message); return; }
+        pushNotifyError("Error", error.message || "No se pudo eliminar el usuario");
+    }
+}
+
+// ---------- Arranque ----------
+
+const campoTextoResena = document.getElementById("resena-texto");
+if (campoTextoResena) campoTextoResena.addEventListener("input", actualizarContadorResena);
+
+aplicarSesionUI();
+MostrarEventos();
+MostrarSalas();
+MostrarSesiones();
+cargarResenas();
+comprobarSesionServidor();

@@ -10,8 +10,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=ui-11">
-    <link rel="stylesheet" href="Testing/testis.css?v=ui-11">
+    <link rel="stylesheet" href="styles.css?v=ui-13">
+    <link rel="stylesheet" href="Testing/testis.css?v=ui-13">
 
     <!-- Libreria de NOTIFICACIONES -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/simple-notify/dist/simple-notify.css" />
@@ -47,6 +47,7 @@
             <button class="btn-login" onclick="abrirLogin()">Entrar</button>
             <p id="user-nombre"></p>
             <button id="admin-pannel" onclick="abrirAdmin()" hidden>Admin</button>
+            <button id="btn-cerrar-sesion" onclick="cerrarSesion()" hidden>Salir</button>
         </div>
     </header>
 
@@ -85,6 +86,47 @@
             </div>
         </section>
 
+        <!-- Zona de reseñas -->
+        <section id="resenas" class="seccion">
+            <div class="seccion-cabecera">
+                <p class="seccion-etiqueta">Opiniones</p>
+                <h1 id="r-titulo">Reseñas de nuestros espectadores</h1>
+                <p class="seccion-sub">Lo que cuentan quienes ya han pasado por nuestras salas.</p>
+            </div>
+            <div class="resenas-contenido">
+                <div class="resenas-cabecera">
+                    <p class="resenas-estado" id="resenas-estado" role="status" aria-live="polite">Cargando reseñas...</p>
+                    <p class="resenas-aviso-sesion" id="resenas-aviso-sesion" hidden>Inicia sesión para escribir tu propia reseña.</p>
+                    <button type="button" class="btn-resena" id="btn-escribir-resena" onclick="alternarFormularioResena()" hidden>Escribir reseña</button>
+                </div>
+                <form id="form-resena" class="form-resena" onsubmit="guardarResena(); return false;" hidden>
+                    <h3 id="resena-form-titulo">Escribir una reseña</h3>
+                    <label for="resena-texto">Tu opinión</label>
+                    <textarea id="resena-texto" rows="4" minlength="5" maxlength="1000" placeholder="Cuéntanos qué te ha parecido Taquik o la última película que has visto..." required></textarea>
+                    <div class="form-resena-pie">
+                        <div class="campo-resena">
+                            <label for="resena-puntuacion">Puntuación (opcional)</label>
+                            <select id="resena-puntuacion">
+                                <option value="">Sin puntuación</option>
+                                <option value="5">★★★★★ 5 - Excelente</option>
+                                <option value="4">★★★★☆ 4 - Muy buena</option>
+                                <option value="3">★★★☆☆ 3 - Buena</option>
+                                <option value="2">★★☆☆☆ 2 - Regular</option>
+                                <option value="1">★☆☆☆☆ 1 - Mala</option>
+                            </select>
+                        </div>
+                        <span class="resena-contador" id="resena-contador">0 / 1000</span>
+                    </div>
+                    <p class="mensaje" id="resena-mensaje" role="alert"></p>
+                    <div class="form-resena-acciones">
+                        <button type="submit" class="btn-comprar" id="btn-guardar-resena">Publicar reseña</button>
+                        <button type="button" class="btn-secundario" id="btn-cancelar-resena" onclick="cerrarFormularioResena()">Cancelar</button>
+                    </div>
+                </form>
+                <div id="lista-resenas" class="resenas-lista" aria-live="polite"></div>
+            </div>
+        </section>
+
         <!-- Zona de información -->
         <section id="informacion" class="seccion">
             <div class="seccion-cabecera">
@@ -93,59 +135,64 @@
                 <p class="seccion-sub">Respuestas a las dudas más habituales y tutoriales para sacarle partido a Taquik.</p>
             </div>
             <div class="info-contenido">
-                <div class="info-bloque info-faq">
-                    <h3>Preguntas frecuentes</h3>
-                    <details>
-                        <summary>¿Qué diferencia hay entre butaca elegida y aleatoria?</summary>
-                        <p>Con la elegida escoges tu sitio y con la aleatoria te lo asignamos nosotros. La aleatoria es más barata.</p>
-                    </details>
-                    <details>
-                        <summary>¿Necesito una cuenta para comprar?</summary>
-                        <p>Sí, tienes que entrar con tu email y contraseña para poder comprar entradas.</p>
-                    </details>
-                    <details>
-                        <summary>¿Puedo hacer una devolución?</summary>
-                        <p>Sí. Llama al 900 000 000 y solicítala ante un operador. Si el error es nuestro te devolvemos el 100%; si no, el 80%. También puedes escribirnos desde la sección <a href="#contacto">Contacto</a> indicando el tipo «Devolución».</p>
-                    </details>
-                    <details>
-                        <summary>¿Cuántas butacas hay en cada sala?</summary>
-                        <p>Hay un total de 12 filas con 14 butacas en cada una, lo que viene a ser unas 168 por sala. La fila A es la más cercana a la pantalla.</p>
-                    </details>
+                <div class="info-faq-columnas">
+                    <div class="info-bloque info-faq info-faq-preguntas">
+                        <h3>Preguntas frecuentes</h3>
+                        <details>
+                            <summary>¿Qué diferencia hay entre butaca elegida y aleatoria?</summary>
+                            <p>Con la elegida escoges tu sitio y con la aleatoria te lo asignamos nosotros. La aleatoria es más barata.</p>
+                        </details>
+                        <details>
+                            <summary>¿Necesito una cuenta para comprar?</summary>
+                            <p>Sí, tienes que entrar con tu email y contraseña para poder comprar entradas.</p>
+                        </details>
+                        <details>
+                            <summary>¿Puedo hacer una devolución?</summary>
+                            <p>Sí. Llama al 900 000 000 y solicítala ante un operador. Si el error es nuestro te devolvemos el 100%; si no, el 80%. También puedes escribirnos desde la sección <a href="#contacto">Contacto</a> indicando el tipo «Devolución».</p>
+                        </details>
+                        <details>
+                            <summary>¿Cuántas butacas hay en cada sala?</summary>
+                            <p>Hay un total de 12 filas con 14 butacas en cada una, lo que viene a ser unas 168 por sala. La fila A es la más cercana a la pantalla.</p>
+                        </details>
+                        <details>
+                            <summary>¿Cómo contacto con vosotros?</summary>
+                            <p>Usa el formulario de la sección <a href="#contacto">Contacto</a> y elige el tipo de consulta (problema, bug, devolución o sugerencia). También puedes llamarnos al 900 000 000 de 10:00 a 22:00.</p>
+                        </details>
+                    </div>
 
-                    <details class="faq-tutorial">
-                        <summary>Tutorial: cómo comprar tu entrada paso a paso</summary>
-                        <ol>
-                            <li><strong>Entra en tu cuenta</strong> o pulsa «Crear cuenta» si todavía no tienes una.</li>
-                            <li>En la cartelera, pulsa el cartel de la película que quieras ver y comprueba su género, duración y resumen.</li>
-                            <li>Pulsa <strong>«Comprar entradas»</strong> para añadirla a tu carrito.</li>
-                            <li>En el carrito elige la <strong>sala, la fecha y la hora</strong> de la sesión.</li>
-                            <li>Ajusta la cantidad de entradas con los botones <strong>−</strong> y <strong>+</strong> y elige entre butaca <strong>Aleatoria</strong> o <strong>Elegida</strong>.</li>
-                            <li>Pulsa <strong>«Realizar pago»</strong> y tendrás tus entradas disponibles en el botón «Tickets».</li>
-                        </ol>
-                    </details>
-                    <details class="faq-tutorial">
-                        <summary>Tutorial: cómo elegir tus butacas en el mapa</summary>
-                        <ol>
-                            <li>Selecciona la opción <strong>«Elegida»</strong> en el carrito y pulsa para abrir el mapa de la sala.</li>
-                            <li>La <strong>pantalla está abajo</strong>: la fila <strong>A</strong> es la más cercana y las filas suben hacia la <strong>L</strong>.</li>
-                            <li>Los asientos en <strong>blanco</strong> están libres, los <strong>naranjas</strong> son los que has marcado y los <strong>rojos</strong> están ocupados.</li>
-                            <li>Puedes marcar y desmarcar butacas libres hasta llegar a la cantidad de entradas del carrito.</li>
-                            <li>Cuando lo tengas, pulsa <strong>«Confirmar compra»</strong> para guardar tu selección.</li>
-                        </ol>
-                    </details>
-                    <details class="faq-tutorial">
-                        <summary>Tutorial: cómo ver y devolver tus tickets</summary>
-                        <ol>
-                            <li>Con la sesión iniciada, pulsa <strong>«Tickets»</strong> en la cabecera.</li>
-                            <li>Cada entrada muestra la película, la sala, la fecha, la hora y tu butaca.</li>
-                            <li>Si quieres anular una entrada, pulsa <strong>«Devolver»</strong> en esa entrada y confirma. La butaca quedará libre de nuevo.</li>
-                            <li>Para devoluciones con reembolso, llámanos al <strong>900 000 000</strong> o envíanos un mensaje de tipo «Devolución».</li>
-                        </ol>
-                    </details>
-                    <details>
-                        <summary>¿Cómo contacto con vosotros?</summary>
-                        <p>Usa el formulario de la sección <a href="#contacto">Contacto</a> y elige el tipo de consulta (problema, bug, devolución, sugerencia o reseña). También puedes llamarnos al 900 000 000 de 10:00 a 22:00.</p>
-                    </details>
+                    <div class="info-bloque info-faq info-faq-tutoriales">
+                        <h3>Tutoriales</h3>
+                        <details class="faq-tutorial">
+                            <summary>Tutorial: cómo comprar tu entrada paso a paso</summary>
+                            <ol>
+                                <li><strong>Entra en tu cuenta</strong> o pulsa «Crear cuenta» si todavía no tienes una.</li>
+                                <li>En la cartelera, pulsa el cartel de la película que quieras ver y comprueba su género, duración y resumen.</li>
+                                <li>Pulsa <strong>«Comprar entradas»</strong> para añadirla a tu carrito.</li>
+                                <li>En el carrito elige la <strong>sala, la fecha y la hora</strong> de la sesión.</li>
+                                <li>Ajusta la cantidad de entradas con los botones <strong>−</strong> y <strong>+</strong> y elige entre butaca <strong>Aleatoria</strong> o <strong>Elegida</strong>.</li>
+                                <li>Pulsa <strong>«Realizar pago»</strong> y tendrás tus entradas disponibles en el botón «Tickets».</li>
+                            </ol>
+                        </details>
+                        <details class="faq-tutorial">
+                            <summary>Tutorial: cómo elegir tus butacas en el mapa</summary>
+                            <ol>
+                                <li>Selecciona la opción <strong>«Elegida»</strong> en el carrito y pulsa para abrir el mapa de la sala.</li>
+                                <li>La <strong>pantalla está abajo</strong>: la fila <strong>A</strong> es la más cercana y las filas suben hacia la <strong>L</strong>.</li>
+                                <li>Los asientos en <strong>blanco</strong> están libres, los <strong>naranjas</strong> son los que has marcado y los <strong>rojos</strong> están ocupados.</li>
+                                <li>Puedes marcar y desmarcar butacas libres hasta llegar a la cantidad de entradas del carrito.</li>
+                                <li>Cuando lo tengas, pulsa <strong>«Confirmar compra»</strong> para guardar tu selección.</li>
+                            </ol>
+                        </details>
+                        <details class="faq-tutorial">
+                            <summary>Tutorial: cómo ver y devolver tus tickets</summary>
+                            <ol>
+                                <li>Con la sesión iniciada, pulsa <strong>«Tickets»</strong> en la cabecera.</li>
+                                <li>Cada entrada muestra la película, la sala, la fecha, la hora y tu butaca.</li>
+                                <li>Si quieres anular una entrada, pulsa <strong>«Devolver»</strong> en esa entrada y confirma. La butaca quedará libre de nuevo.</li>
+                                <li>Para devoluciones con reembolso, llámanos al <strong>900 000 000</strong> o envíanos un mensaje de tipo «Devolución».</li>
+                            </ol>
+                        </details>
+                    </div>
                 </div>
             </div>
         </section>
@@ -180,7 +227,6 @@
                             <option value="Bug">Bug</option>
                             <option value="Devolución">Devolución</option>
                             <option value="Sugerencia">Sugerencia</option>
-                            <option value="Reseña">Reseña</option>
                         </select>
                     </div>
 
@@ -222,10 +268,6 @@
                                 <strong>Sugerencia</strong>
                                 <span>Una idea para mejorar Taquik: dinos qué añadirías o cambiarías.</span>
                             </li>
-                            <li>
-                                <strong>Reseña</strong>
-                                <span>Tu opinión sobre una película o sobre tu experiencia en nuestras salas.</span>
-                            </li>
                         </ul>
                     </div>
 
@@ -253,6 +295,7 @@
                 <a href="#eventos">Eventos</a>
                 <a href="#sesiones">Sesiones</a>
                 <a href="#salas">Salas</a>
+                <a href="#resenas">Reseñas</a>
                 <a href="#informacion">Información</a>
                 <a href="#contacto">Contacto</a>
             </nav>
@@ -295,7 +338,7 @@
             </div>
 
             <!-- Formulario de login -->
-            <form id="form-login" class="form-auth" onsubmit="return false;">
+            <form id="form-login" class="form-auth" onsubmit="iniciarSesion(); return false;">
                 <label for="login-email">Email</label>
                 <input type="email" id="login-email" placeholder="tucorreo@ejemplo.com" autocomplete="email" required>
 
@@ -306,7 +349,7 @@
                 </div>
 
                 <p class="mensaje" id="mensaje-login" role="alert"></p>
-                <button type="submit" class="btn-login btn-ancho" onclick="iniciarSesion()">Entrar</button>
+                <button type="submit" class="btn-login btn-ancho" id="btn-login-entrar">Entrar</button>
             </form>
 
             <!-- Formulario de registro -->
@@ -333,11 +376,82 @@
     <div class="modal" id="modal-admin" hidden>
         <div class="modal-caja modal-ancho modal-admin-ancho" role="dialog" aria-modal="true" aria-labelledby="admin-titulo">
             <button class="modal-cerrar" onclick="cerrarAdmin()" aria-label="Cerrar">&times;</button>
-            <h2 id="admin-titulo">Panel de administración</h2>
+            <h2 id="admin-titulo">Admin Panel</h2>
+            <p class="admin-rol-nota" id="admin-rol-nota" hidden>Modo Supporter: puedes consultar todo, atender reportes, procesar devoluciones y gestionar tickets. El catálogo, las salas y los usuarios son de solo lectura.</p>
 
-<details class="menu-admin">
-                <summary>Botones Creación</summary>
+            <div class="admin-tabs" role="tablist" aria-label="Secciones del panel">
+                <button type="button" class="admin-tab" data-tab="reportes" role="tab" onclick="cambiarTabAdmin('reportes')">Reportes</button>
+                <button type="button" class="admin-tab" data-tab="tickets" role="tab" onclick="cambiarTabAdmin('tickets')">Tickets</button>
+                <button type="button" class="admin-tab" data-tab="usuarios" role="tab" onclick="cambiarTabAdmin('usuarios')">Usuarios</button>
+                <button type="button" class="admin-tab" data-tab="catalogo" id="admin-tab-catalogo" role="tab" onclick="cambiarTabAdmin('catalogo')">Catálogo</button>
+            </div>
 
+            <section class="admin-panel" id="admin-panel-reportes" role="tabpanel">
+                <div class="reportes-cabecera">
+                    <div>
+                        <h3>Reportes y sugerencias</h3>
+                        <p class="admin-panel-intro">Atiende los mensajes de contacto: asígnalos, responde, resuelve, desestima o delégalos de vuelta a Pendientes.</p>
+                    </div>
+                    <button type="button" class="btn-admin-secundario" onclick="cargarReportes()">Actualizar</button>
+                </div>
+                <div class="reportes-layout">
+                    <div class="reportes-lado">
+                        <div class="reportes-filtros" role="tablist" aria-label="Filtrar reportes">
+                            <button type="button" class="filtro-reporte" data-filtro="pendientes" onclick="cambiarFiltroReportes('pendientes')">Pendientes <span class="filtro-cuenta" data-cuenta="pendientes">0</span></button>
+                            <button type="button" class="filtro-reporte" data-filtro="mios" onclick="cambiarFiltroReportes('mios')">En curso (míos) <span class="filtro-cuenta" data-cuenta="mios">0</span></button>
+                            <button type="button" class="filtro-reporte" data-filtro="otros" onclick="cambiarFiltroReportes('otros')">En curso (otros) <span class="filtro-cuenta" data-cuenta="otros">0</span></button>
+                            <button type="button" class="filtro-reporte" data-filtro="resueltos" onclick="cambiarFiltroReportes('resueltos')">Resueltos <span class="filtro-cuenta" data-cuenta="resueltos">0</span></button>
+                            <button type="button" class="filtro-reporte" data-filtro="desestimados" onclick="cambiarFiltroReportes('desestimados')">Desestimados <span class="filtro-cuenta" data-cuenta="desestimados">0</span></button>
+                        </div>
+                        <div id="reportes-lista" class="reportes-lista"></div>
+                    </div>
+                    <div id="reporte-detalle" class="reporte-detalle">
+                        <p class="admin-vacio">Selecciona un reporte de la lista para ver su detalle y las acciones disponibles.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="admin-panel" id="admin-panel-tickets" role="tabpanel" hidden>
+                <div class="reportes-cabecera">
+                    <div>
+                        <h3>Tickets y devoluciones</h3>
+                        <p class="admin-panel-intro">Consulta todas las entradas emitidas y procesa devoluciones: la butaca queda libre y el ticket se elimina.</p>
+                    </div>
+                    <button type="button" class="btn-admin-secundario" onclick="cargarTicketsStaff()">Actualizar</button>
+                </div>
+                <div id="admin-tickets-lista" class="admin-tickets-lista"></div>
+            </section>
+
+            <section class="admin-panel" id="admin-panel-usuarios" role="tabpanel" hidden>
+                <div class="reportes-cabecera">
+                    <div>
+                        <h3>Usuarios</h3>
+                        <p class="admin-panel-intro" id="admin-usuarios-intro">Consulta los usuarios registrados y gestiona su rol.</p>
+                    </div>
+                    <button type="button" class="btn-admin-secundario" onclick="cargarUsuariosAdmin()">Actualizar</button>
+                </div>
+                <details class="menu-admin" id="admin-crear-usuario" data-solo-admin>
+                    <summary>Crear Usuario</summary>
+                    <div class="menu-admin-grid">
+                        <div class="menu-admin-card">
+                            <h3>Nuevo usuario</h3>
+                            <input type="text" id="admin-register-nombre" placeholder="Nombre" required>
+                            <input type="email" id="admin-register-email" placeholder="Email" required>
+                            <input type="text" id="admin-register-passwd" placeholder="Contraseña" required>
+                            <button type="button" onclick="crearUsuarioTest()">Crear usuario</button>
+                        </div>
+                    </div>
+                </details>
+                <div id="admin-usuarios-lista" class="admin-usuarios-lista"></div>
+            </section>
+
+            <section class="admin-panel" id="admin-panel-catalogo" role="tabpanel" hidden>
+                <div class="reportes-cabecera">
+                    <div>
+                        <h3>Catálogo, salas y sesiones</h3>
+                        <p class="admin-panel-intro">Crea películas, salas y sesiones. Solo el administrador puede hacer cambios aquí.</p>
+                    </div>
+                </div>
                 <div class="menu-admin-grid">
                     <div class="menu-admin-card">
                         <h3>Crear Evento</h3>
@@ -345,65 +459,91 @@
                         <select name="Categorias" id="CreEventoCategoria"></select>
                         <input type="url" placeholder="Image URL" id="CreEventoImagen">
                         <input type="number" id="CreEventoDuracion" placeholder="Duracion en Minutos ">
-                        <textarea name="resumen" id="CreEventoResumen"></textarea>
-                        <button onclick="CrearEvento()">Crear</button>
+                        <textarea name="resumen" id="CreEventoResumen" placeholder="Resumen"></textarea>
+                        <button type="button" onclick="CrearEvento()">Crear</button>
                     </div>
-
-                    <div class="menu-admin-card">
-                        <h3>Crear Usuario</h3>
-                        <input type="text" id="admin-register-nombre" placeholder="Nombre" required>
-                        <input type="text" id="admin-register-email" placeholder="Email" required>
-                        <input type="text" id="admin-register-passwd" placeholder="Contraseña" required>
-                        <button onclick="crearUsuarioTest()">Ejecutar</button>
-                    </div>
-
                     <div class="menu-admin-card">
                         <h3>Crear Sala</h3>
                         <input type="text" id="CreSalaNombre" placeholder="Nombre Sala">
-                        <input type="number" id="CreSalaPreAleatorio" placeholder="precio butaca aleatoria">
-                        <input type="number" id="CreSalaPreElegida" placeholder="precio butaca elegida">
-                        <textarea name="resumen" id="CreSalaResumen"></textarea>
-                        <button onclick="CrearSala()">Crear</button>
+                        <input type="number" step="0.01" min="0" max="999.99" id="CreSalaPreAleatorio" placeholder="precio butaca aleatoria">
+                        <input type="number" step="0.01" min="0" max="999.99" id="CreSalaPreElegida" placeholder="precio butaca elegida">
+                        <textarea name="resumen" id="CreSalaResumen" placeholder="Descripción de la sala"></textarea>
+                        <button type="button" onclick="CrearSala()">Crear</button>
+                    </div>
+                    <div class="menu-admin-card">
+                        <h3>Crear Sesión</h3>
+                        <select id="CreSesionPelicula" aria-label="Película"></select>
+                        <select id="CreSesionSala" aria-label="Sala"></select>
+                        <input type="date" id="CreSesionFecha" aria-label="Fecha">
+                        <input type="time" id="CreSesionHora" aria-label="Hora">
+                        <button type="button" onclick="CrearSesionPanel()">Crear</button>
                     </div>
                 </div>
-            </details>
-
-
-            <details class="menu-admin">
-                <summary>Botones Testing</summary>
-
-                <div class="menu-admin-grid">
-                    <div class="menu-admin-card">
-                        <h3>Obtener Nombre Categoria</h3>
-                        <input type="number" id="getcatest" placeholder="ID de categoría">
-                        <button onclick="GetCategoriatests()">Ejecutar</button>
+                <details class="menu-admin admin-testing" id="admin-testing">
+                    <summary>Botones Testing</summary>
+                    <div class="menu-admin-grid">
+                        <div class="menu-admin-card">
+                            <h3>Obtener Nombre Categoria</h3>
+                            <input type="number" id="getcatest" placeholder="ID de categoría">
+                            <button type="button" onclick="GetCategoriatests()">Ejecutar</button>
+                        </div>
+                        <div class="menu-admin-card">
+                            <h3>Mostrar Eventos</h3>
+                            <button type="button" onclick="MostrarEventosTest()">Ejecutar</button>
+                        </div>
+                        <div class="menu-admin-card">
+                            <h3>Obtener Nombre</h3>
+                            <input type="email" id="admin-getNombre-email" placeholder="Email" required>
+                            <button type="button" onclick="getNombreTest()">Ejecutar</button>
+                        </div>
+                        <div class="menu-admin-card">
+                            <h3>Obtener Rol</h3>
+                            <input type="email" id="admin-getRol-email" placeholder="Email" required>
+                            <button type="button" onclick="getRolTest()">Ejecutar</button>
+                        </div>
+                        <div class="menu-admin-card">
+                            <h3>Verificar Usuario</h3>
+                            <input type="email" id="admin-verificar-email" placeholder="Email" required>
+                            <input type="text" id="admin-verificar-nombre" placeholder="Nombre" required>
+                            <button type="button" onclick="verificarUsuarioTest()">Ejecutar</button>
+                        </div>
                     </div>
+                </details>
+            </section>
+        </div>
+    </div>
 
-                    <div class="menu-admin-card">
-                        <h3>Mostrar Eventos</h3>
-                        <button onclick="MostrarEventosTest()">Ejecutar</button>
+    <!-- Ventana de edición de sala (solo administrador) -->
+    <div class="modal" id="modal-sala" hidden>
+        <div class="modal-caja modal-sala" role="dialog" aria-modal="true" aria-labelledby="sala-modal-titulo">
+            <button class="modal-cerrar" onclick="cerrarModalSala()" aria-label="Cerrar">&times;</button>
+            <h2 id="sala-modal-titulo">Editar sala</h2>
+            <form id="form-sala" class="form-sala" onsubmit="guardarSala(); return false;">
+                <input type="hidden" id="sala-id">
+                <div class="campo-sala">
+                    <label for="sala-nombre">Nombre</label>
+                    <input type="text" id="sala-nombre" maxlength="100" required>
+                </div>
+                <div class="form-sala-fila">
+                    <div class="campo-sala">
+                        <label for="sala-precio-aleatorio">Precio butaca aleatoria (€)</label>
+                        <input type="number" id="sala-precio-aleatorio" step="0.01" min="0" max="999.99" required>
                     </div>
-
-                    <div class="menu-admin-card">
-                        <h3>Obtener Nombre</h3>
-                        <input type="email" id="admin-getNombre-email" placeholder="Email" required>
-                        <button onclick="getNombreTest()">Ejecutar</button>
-                    </div>
-
-                    <div class="menu-admin-card">
-                        <h3>Obtener Rol</h3>
-                        <input type="email" id="admin-getRol-email" placeholder="Email" required>
-                        <button onclick="getRolTest()">Ejecutar</button>
-                    </div>
-
-                    <div class="menu-admin-card">
-                        <h3>Verificar Usuario</h3>
-                        <input type="email" id="admin-verificar-email" placeholder="Email" required>
-                        <input type="text" id="admin-verificar-nombre" placeholder="Nombre" required>
-                        <button onclick="verificarUsuarioTest()">Ejecutar</button>
+                    <div class="campo-sala">
+                        <label for="sala-precio-elegido">Precio butaca elegida (€)</label>
+                        <input type="number" id="sala-precio-elegido" step="0.01" min="0" max="999.99" required>
                     </div>
                 </div>
-            </details>
+                <div class="campo-sala">
+                    <label for="sala-descripcion">Descripción</label>
+                    <textarea id="sala-descripcion" rows="4" maxlength="1000"></textarea>
+                </div>
+                <p class="mensaje" id="sala-mensaje" role="alert"></p>
+                <div class="form-sala-acciones">
+                    <button type="submit" class="btn-comprar" id="btn-guardar-sala">Guardar cambios</button>
+                    <button type="button" class="btn-secundario" onclick="cerrarModalSala()">Cancelar</button>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -460,8 +600,8 @@
         </div>
     </div>
 
-    <script defer src="script.js?v=ui-11"></script>
-    <script defer src="Testing/tests.js?v=ui-11"></script>
-    <script defer src="Librerias/notify.js?v=ui-11"></script>
+    <script defer src="script.js?v=ui-13"></script>
+    <script defer src="Testing/tests.js?v=ui-13"></script>
+    <script defer src="Librerias/notify.js?v=ui-13"></script>
 </body>
 </html>

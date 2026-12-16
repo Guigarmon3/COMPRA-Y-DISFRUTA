@@ -2,6 +2,12 @@ CREATE DATABASE IF NOT EXISTS Compra_Y_Disfruta;
 USE Compra_Y_Disfruta;
 
 SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS reporte_sugerencia;
+DROP TABLE IF EXISTS reporte_historial;
+DROP TABLE IF EXISTS reporte;
+DROP TABLE IF EXISTS resenia;
+DROP TABLE IF EXISTS sesion_token;
+DROP TABLE IF EXISTS contacto;
 DROP TABLE IF EXISTS ticket;
 DROP TABLE IF EXISTS sesion;
 DROP TABLE IF EXISTS butaca;
@@ -28,7 +34,7 @@ CREATE TABLE usuario (
   nombre varchar(100) NOT NULL,
   email varchar(100) NOT NULL,
   passwd varchar(100) NOT NULL,
-  rol enum('ADMIN','CLIENTE') NOT NULL DEFAULT 'CLIENTE',
+  rol enum('ADMIN','SUPPORTER','CLIENTE') NOT NULL DEFAULT 'CLIENTE',
   PRIMARY KEY (id),
   UNIQUE KEY email (email)
 );
@@ -102,6 +108,95 @@ CREATE TABLE ticket (
   CONSTRAINT ticket_ibfk_1 FOREIGN KEY (usuario_id) REFERENCES usuario (id) ON DELETE CASCADE,
   CONSTRAINT ticket_ibfk_2 FOREIGN KEY (sesion_id) REFERENCES sesion (id),
   CONSTRAINT ticket_ibfk_3 FOREIGN KEY (butaca_id) REFERENCES butaca (id)
+);
+
+-- ============================================================
+-- TABLAS DE LA AMPLIACIÓN (IDEAS.pdf)
+-- ============================================================
+
+-- Tokens de sesión (login con Bearer token)
+CREATE TABLE sesion_token (
+  token char(36) NOT NULL,
+  usuario_id int NOT NULL,
+  creado_en timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (token),
+  KEY sesion_token_usuario (usuario_id),
+  CONSTRAINT sesion_token_usuario_fk FOREIGN KEY (usuario_id) REFERENCES usuario (id) ON DELETE CASCADE
+);
+
+-- Reseñas: una por usuario (restricción única) y puntuación opcional de 1 a 5
+CREATE TABLE resenia (
+  id int NOT NULL AUTO_INCREMENT,
+  usuario_id int NOT NULL,
+  puntuacion tinyint DEFAULT NULL,
+  texto text NOT NULL,
+  fecha timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY resenia_usuario_unico (usuario_id),
+  CONSTRAINT resenia_usuario_fk FOREIGN KEY (usuario_id) REFERENCES usuario (id) ON DELETE CASCADE,
+  CONSTRAINT resenia_puntuacion_chk CHECK (puntuacion IS NULL OR puntuacion BETWEEN 1 AND 5)
+);
+
+-- Reportes (panel de reportes del staff)
+CREATE TABLE reporte (
+  id int NOT NULL AUTO_INCREMENT,
+  usuario_id int DEFAULT NULL,
+  contacto_nombre varchar(100) DEFAULT NULL,
+  contacto_email varchar(150) DEFAULT NULL,
+  tipo varchar(30) NOT NULL DEFAULT 'Problema',
+  asunto varchar(150) NOT NULL DEFAULT '',
+  descripcion text NOT NULL,
+  estado enum('PENDIENTE','EN_CURSO','RESUELTO','DESESTIMADO') NOT NULL DEFAULT 'PENDIENTE',
+  responsable_id int DEFAULT NULL,
+  fecha_creacion timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  fecha_actualizacion timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY reporte_usuario (usuario_id),
+  KEY reporte_responsable (responsable_id),
+  KEY reporte_estado (estado),
+  CONSTRAINT reporte_responsable_fk FOREIGN KEY (responsable_id) REFERENCES usuario (id) ON DELETE SET NULL,
+  CONSTRAINT reporte_usuario_fk FOREIGN KEY (usuario_id) REFERENCES usuario (id) ON DELETE SET NULL
+);
+
+-- Historial de cada reporte (quién asumió, sugirió, respondió, resolvió... y cuándo)
+CREATE TABLE reporte_historial (
+  id int NOT NULL AUTO_INCREMENT,
+  reporte_id int NOT NULL,
+  usuario_id int DEFAULT NULL,
+  accion varchar(30) NOT NULL,
+  detalle text,
+  fecha timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY reporte_historial_reporte (reporte_id),
+  KEY reporte_historial_usuario (usuario_id),
+  CONSTRAINT reporte_historial_reporte_fk FOREIGN KEY (reporte_id) REFERENCES reporte (id) ON DELETE CASCADE,
+  CONSTRAINT reporte_historial_usuario_fk FOREIGN KEY (usuario_id) REFERENCES usuario (id) ON DELETE SET NULL
+);
+
+-- Sugerencias para el responsable de un reporte (no cambian el responsable)
+CREATE TABLE reporte_sugerencia (
+  id int NOT NULL AUTO_INCREMENT,
+  reporte_id int NOT NULL,
+  usuario_id int NOT NULL,
+  texto text NOT NULL,
+  fecha timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY reporte_sugerencia_reporte (reporte_id),
+  KEY reporte_sugerencia_usuario_fk (usuario_id),
+  CONSTRAINT reporte_sugerencia_reporte_fk FOREIGN KEY (reporte_id) REFERENCES reporte (id) ON DELETE CASCADE,
+  CONSTRAINT reporte_sugerencia_usuario_fk FOREIGN KEY (usuario_id) REFERENCES usuario (id) ON DELETE CASCADE
+);
+
+-- Mensajes del formulario de contacto
+CREATE TABLE contacto (
+  id int NOT NULL AUTO_INCREMENT,
+  nombre varchar(100) NOT NULL,
+  email varchar(150) NOT NULL,
+  tipo varchar(30) NOT NULL DEFAULT 'General',
+  asunto varchar(150) NOT NULL DEFAULT '',
+  mensaje text NOT NULL,
+  creado_en timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id)
 );
 
 -- ============================================================
@@ -278,7 +373,8 @@ INSERT INTO usuario (id, nombre, email, passwd, rol) VALUES
 (7,  'Javier', 'javier@mail.com', '1234',     'CLIENTE'),
 (8,  'Sofía',  'sofia@mail.com',  '1234',     'CLIENTE'),
 (9,  'Diego',  'diego@mail.com',  '1234',     'CLIENTE'),
-(10, 'Laura',  'laura@mail.com',  '1234',     'CLIENTE');
+(10, 'Laura',  'laura@mail.com',  '1234',     'CLIENTE'),
+(11, 'Soporte','soporte@cine.com','soporte123','SUPPORTER');
 
 -- Tickets: sesiones 3 (Sala 3, IMAX), 4 (Sala 4, VIP) y 8 (Sala 7, 35mm)
 -- ocupadas justo a la mitad: 84 de 168 butacas cada una (252 tickets en total).
@@ -308,6 +404,42 @@ FROM (
 JOIN sala s ON s.id = t.sala_id
 JOIN tipo_sala ts ON ts.id = s.tipo_sala_id
 ORDER BY t.sesion_id, t.butaca_id;
+
+-- ============================================================
+-- DATOS DE EJEMPLO DE LA AMPLIACIÓN (IDEAS.pdf)
+-- ============================================================
+
+-- Reseñas de ejemplo (una por usuario)
+INSERT INTO resenia (id, usuario_id, puntuacion, texto, fecha) VALUES
+(1, 2, 5, 'Taquik hace que ir al cine sea facilísimo: elegí la butaca en dos minutos y entré sin colas.', '2026-12-10 18:20:00'),
+(2, 3, 4, 'La web va muy rápida y las entradas se ven al momento en Tickets. Repetiré seguro.', '2026-12-11 12:05:00'),
+(3, 4, 5, 'Muy cómodo poder elegir la butaca exacta y ver el aforo antes de comprar.', '2026-12-12 21:40:00');
+
+-- Reportes de ejemplo en los cuatro estados
+INSERT INTO reporte (id, usuario_id, contacto_nombre, contacto_email, tipo, asunto, descripcion, estado, responsable_id, fecha_creacion) VALUES
+(1, 2, 'Lucía', 'lucia@mail.com', 'Problema', 'El mapa de butacas tarda en cargar', 'Al pulsar en una sesión de la Sala 3 el mapa de butacas tarda bastante en aparecer.', 'PENDIENTE', NULL, '2026-12-13 10:15:00'),
+(2, 5, 'Pablo', 'pablo@mail.com', 'Sugerencia', 'Añadir filtros por género', 'Estaría genial poder filtrar la cartelera por género y duración para elegir más rápido.', 'EN_CURSO', 1, '2026-12-13 16:40:00'),
+(3, 7, 'Javier', 'javier@mail.com', 'Bug', 'Aviso raro al devolver una entrada', 'Al pulsar Devolver en una entrada de Inception salió un aviso raro, aunque la devolución se hizo.', 'RESUELTO', 1, '2026-12-12 09:30:00'),
+(4, 9, 'Diego', 'diego@mail.com', 'Problema', 'Duda con el precio de la sala VIP', '¿El precio de butaca elegida incluye algo extra o es el precio final?', 'DESESTIMADO', 1, '2026-12-11 19:05:00');
+
+-- Historial de ejemplo (12 entradas)
+INSERT INTO reporte_historial (id, reporte_id, usuario_id, accion, detalle, fecha) VALUES
+(1, 1, 2, 'CREADO', 'Reporte enviado desde el formulario de contacto.', '2026-12-13 10:15:00'),
+(2, 2, 5, 'CREADO', 'Reporte enviado desde el formulario de contacto.', '2026-12-13 16:40:00'),
+(3, 2, 1, 'ASUMIDO', 'Admin asume el reporte.', '2026-12-13 17:05:00'),
+(4, 2, 11, 'SUGERENCIA', 'Se podría reutilizar el buscador de sesiones para filtrar por género.', '2026-12-13 17:30:00'),
+(5, 3, 7, 'CREADO', 'Reporte enviado desde el formulario de contacto.', '2026-12-12 09:30:00'),
+(6, 3, 1, 'ASUMIDO', 'Admin asume el reporte.', '2026-12-12 10:00:00'),
+(7, 3, 1, 'RESPUESTA', 'Revisado: era un aviso puntual del navegador; la devolución quedó registrada correctamente.', '2026-12-12 10:20:00'),
+(8, 3, 1, 'RESUELTO', 'Resuelto sin cambios en el sistema.', '2026-12-12 10:25:00'),
+(9, 4, 9, 'CREADO', 'Reporte enviado desde el formulario de contacto.', '2026-12-11 19:05:00'),
+(10, 4, 1, 'ASUMIDO', 'Admin asume el reporte.', '2026-12-11 19:30:00'),
+(11, 4, 1, 'RESPUESTA', 'El precio elegido es el precio final de la butaca; no hay cargos adicionales.', '2026-12-11 19:45:00'),
+(12, 4, 1, 'DESESTIMADO', 'No es una incidencia: era una consulta de precios.', '2026-12-11 19:50:00');
+
+-- Sugerencia de ejemplo (visible para el responsable del reporte 2 y para ADMIN)
+INSERT INTO reporte_sugerencia (id, reporte_id, usuario_id, texto, fecha) VALUES
+(1, 2, 11, 'Se podría reutilizar el buscador de sesiones para filtrar por género.', '2026-12-13 17:30:00');
 
 -- ============================================================
 -- PRUEBAS (opcionales, descomenta para probar)

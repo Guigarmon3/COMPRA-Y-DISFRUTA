@@ -26,7 +26,8 @@ public class ConsultaRepository {
 
     public List<Map<String, Object>> ObtenerSalas() {
         return comando.queryForList("""
-                SELECT s.id, s.nombre, ts.nombre AS tipo, ts.precio_aleatorio, ts.precio_elegido, ts.descripcion
+                SELECT s.id, s.nombre, ts.id AS tipo_sala_id, ts.nombre AS tipo,
+                       ts.precio_aleatorio, ts.precio_elegido, ts.descripcion
                 FROM sala s JOIN tipo_sala ts ON s.tipo_sala_id = ts.id
                 ORDER BY s.id
                 """);
@@ -250,5 +251,71 @@ public class ConsultaRepository {
                 "INSERT INTO contacto (nombre, email, tipo, asunto, mensaje) VALUES (?, ?, ?, ?, ?)",
                 nombre, email, tipo, asunto, mensaje
         );
+    }
+
+    // ---------- Salas (editar / borrar el tipo de sala de cada tarjeta) ----------
+
+    public boolean existeTipoSala(int id) {
+        Integer total = comando.queryForObject(
+                "SELECT COUNT(*) FROM tipo_sala WHERE id = ?", Integer.class, id);
+        return total != null && total > 0;
+    }
+
+    public void actualizarTipoSala(int id, String nombre, double precioAleatorio, double precioElegido, String descripcion) {
+        comando.update(
+                "UPDATE tipo_sala SET nombre = ?, precio_aleatorio = ?, precio_elegido = ?, descripcion = ? WHERE id = ?",
+                nombre, precioAleatorio, precioElegido, descripcion, id
+        );
+    }
+
+    public void borrarTipoSala(int id) {
+        comando.update("DELETE FROM tipo_sala WHERE id = ?", id);
+    }
+
+    // ---------- Tickets (staff y propias) ----------
+
+    public Map<String, Object> getTicketById(int id) {
+        List<Map<String, Object>> lista = comando.queryForList(
+                "SELECT id, usuario_id, sesion_id, butaca_id FROM ticket WHERE id = ?", id);
+        return lista.isEmpty() ? null : lista.get(0);
+    }
+
+    public List<Map<String, Object>> getAllTickets() {
+        return comando.queryForList("""
+                SELECT t.id, u.nombre AS usuario, u.email AS usuario_email,
+                       p.nombre AS pelicula, p.imagen, sa.nombre AS sala, ts.nombre AS tipo_sala,
+                       s.fecha_hora, b.fila, b.numero_butaca, t.seleccion, t.precio_total
+                FROM ticket t
+                JOIN usuario u ON t.usuario_id = u.id
+                JOIN sesion s ON t.sesion_id = s.id
+                JOIN pelicula p ON s.pelicula_id = p.id
+                JOIN sala sa ON s.sala_id = sa.id
+                JOIN tipo_sala ts ON sa.tipo_sala_id = ts.id
+                JOIN butaca b ON t.butaca_id = b.id
+                ORDER BY s.fecha_hora DESC, b.fila, b.numero_butaca
+                """);
+    }
+
+    public List<Map<String, Object>> getTicketsByUsuarioId(int usuarioId) {
+        return comando.queryForList("""
+                SELECT t.id, p.nombre AS pelicula, p.imagen, sa.nombre AS sala, ts.nombre AS tipo_sala,
+                       s.fecha_hora, b.fila, b.numero_butaca, t.seleccion, t.precio_total
+                FROM ticket t
+                JOIN sesion s ON t.sesion_id = s.id
+                JOIN pelicula p ON s.pelicula_id = p.id
+                JOIN sala sa ON s.sala_id = sa.id
+                JOIN tipo_sala ts ON sa.tipo_sala_id = ts.id
+                JOIN butaca b ON t.butaca_id = b.id
+                WHERE t.usuario_id = ?
+                ORDER BY s.fecha_hora, b.fila, b.numero_butaca
+                """, usuarioId);
+    }
+
+    public ROL getRolUsuarioById(int id) {
+        try {
+            return comando.queryForObject("SELECT rol FROM usuario WHERE id = ?", ROL.class, id);
+        } catch (EmptyResultDataAccessException e) {
+            return null;
+        }
     }
 }

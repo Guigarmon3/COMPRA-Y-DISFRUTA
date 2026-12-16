@@ -1,25 +1,33 @@
 package proyecto_intermodular.springboot.service;
 
 import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import proyecto_intermodular.springboot.Modal.ROL;
 import proyecto_intermodular.springboot.Modal.Usuario;
+import proyecto_intermodular.springboot.Modal.UsuarioSesion;
+import proyecto_intermodular.springboot.error.ApiException;
 import proyecto_intermodular.springboot.repository.ConsultaRepository;
+import proyecto_intermodular.springboot.repository.ReporteRepository;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 
 @Service
 public class ConsultaService {
 
     private final ConsultaRepository consulta;
+    private final ReporteRepository reportes;
+    private final AuthService auth;
 
-    public ConsultaService(ConsultaRepository consulta) {
+    public ConsultaService(ConsultaRepository consulta, ReporteRepository reportes, AuthService auth) {
         this.consulta = consulta;
+        this.reportes = reportes;
+        this.auth = auth;
     }
 
     public List<Map<String, Object>> ObtenerPeliculas() {
@@ -77,11 +85,18 @@ public class ConsultaService {
     public List<Map<String, Object>> getSesiones(int id) {return consulta.getSesiones(id);}
     public List<Map<String, Object>> getButacasFromSesion(int sesionId) {return consulta.getButacasFromSesion(sesionId);}
     public List<Map<String, Object>> getIdSesion(String nombrePelicula) {return consulta.getIdSesion(nombrePelicula);}
-    
+
+    // Compra por nombre de usuario (compatibilidad con el flujo antiguo)
     @Transactional
     public boolean comprar(String nombreUsuario, int sesionId, String seleccion, int cantidad, List<Integer> butacaIds) {
-        if (cantidad <= 0) throw new RuntimeException("Cantidad invalida");
         int usuarioId = consulta.getUserIdByNombre(nombreUsuario);
+        return comprarConUsuarioId(usuarioId, sesionId, seleccion, cantidad, butacaIds);
+    }
+
+    // Compra con el usuario autenticado por token
+    @Transactional
+    public boolean comprarConUsuarioId(int usuarioId, int sesionId, String seleccion, int cantidad, List<Integer> butacaIds) {
+        if (cantidad <= 0) throw new RuntimeException("Cantidad invalida");
         int salaId = consulta.getSalaIdBySesion(sesionId);
         // Bloquea todas las butacas de la sala para evitar compras simultaneas
         consulta.lockButacasBySala(salaId);
@@ -122,20 +137,153 @@ public class ConsultaService {
         return true;
     }
 
-    public void deleteTicket(int id) { consulta.deleteTicket(id); }
-    public void deleteUser(int id) { consulta.deleteUser(id); }
+    // Eliminar ticket: solo el dueño o el staff (ADMIN / SUPPORTER)
+    public void deleteTicket(String authHeader, int id) {
+        UsuarioSesion usuario = auth.requerirUsuario(authHeader);
+        Map<String, Object> ticket = consulta.getTicketById(id);
+        if (ticket == null) {
+            throw new ApiException(404, "El ticket no existe");
+        }
+        int propietario = ((Number) ticket.get("usuario_id")).intValue();
+        if (!AuthService.esStaff(usuario) && propietario != usuario.id) {
+            throw new ApiException(403, "No puedes eliminar un ticket que no es tuyo");
+        }
+        consulta.deleteTicket(id);
+    }
+
+    // Eliminar usuario: solo ADMIN y nunca a otro administrador
+    public void deleteUser(String authHeader, int id) {
+        auth.requerirAdmin(authHeader);
+        ROL rol = consulta.getRolUsuarioById(id);
+        if (rol == null) {
+            throw new ApiException(404, "Usuario no encontrado");
+        }
+        if (rol == ROL.ADMIN) {
+            throw new ApiException(400, "No se puede eliminar a un administrador");
+        }
+        try {
+            consulta.deleteUser(id);
+        } catch (DataAccessException e) {
+            throw new ApiException(409, "No se puede eliminar el usuario porque tiene registros asociados");
+        }
+    }
 
     public List<Map<String, Object>> getTicketsByUsuario(String nombre) { return consulta.getTicketsByUsuario(nombre); }
 
+    // Todos los tickets, solo para staff (ADMIN y SUPPORTER)
+    public List<Map<String, Object>> getAllTickets(String authHeader) {
+        auth.requerirStaff(authHeader);
+        return consulta.getAllTickets();
+    }
+
+    // Tickets del usuario autenticado
+    public List<Map<String, Object>> getTicketsByUsuarioId(String authHeader) {
+        UsuarioSesion usuario = auth.requerirUsuario(authHeader);
+        return consulta.getTicketsByUsuarioId(usuario.id);
+    }
+
     public List<Map<String, Object>> getAllCategorias() {return consulta.getAllCategorias();}
-    public void  crearEvento(String nombre, int genero_id, String resumen, String imagen, int dureacion_min) {consulta.crearEvento(nombre, genero_id, resumen, imagen, dureacion_min);}
-    public void crearSala(String nombre, double precio_aleatorio, double precio_elegido, String descripcion) {consulta.crearSala(nombre, precio_aleatorio, precio_elegido, descripcion);}
+
+    // ---------- Catálogo (solo ADMIN) ----------
+
+    public void crearEvento(String authHeader, String nombre, int genero_id, String resumen, String imagen, int duracion_min) {
+        auth.requerirAdmin(authHeader);
+        if (nombre == null || nombre.trim().isEmpty() || resumen == null || resumen.trim().isEmpty()
+                || imagen == null || imagen.trim().isEmpty()) {
+            throw new ApiException(400, "Completa el nombre, el resumen y la imagen de la película");
+        }
+        if (nombre.trim().length() > 100) {
+            throw new ApiException(400, "El nombre de la película no puede superar los 100 caracteres");
+        }
+        if (imagen.trim().length() > 255) {
+            throw new ApiException(400, "La ruta de la imagen no puede superar los 255 caracteres");
+        }
+        if (duracion_min <= 0) {
+            throw new ApiException(400, "La duración debe ser mayor que 0 minutos");
+        }
+        try {
+            consulta.crearEvento(nombre.trim(), genero_id, resumen.trim(), imagen.trim(), duracion_min);
+        } catch (DuplicateKeyException e) {
+            throw new ApiException(409, "Ya existe una película con ese nombre");
+        } catch (DataAccessException e) {
+            throw new ApiException(400, "Comprueba que la categoría seleccionada existe");
+        }
+    }
+
+    public void crearSala(String authHeader, String nombre, double precio_aleatorio, double precio_elegido, String descripcion) {
+        auth.requerirAdmin(authHeader);
+        validarDatosSala(nombre, precio_aleatorio, precio_elegido, descripcion);
+        try {
+            consulta.crearSala(nombre.trim(), precio_aleatorio, precio_elegido, descripcion == null ? "" : descripcion.trim());
+        } catch (DuplicateKeyException e) {
+            throw new ApiException(409, "Ya existe una sala con ese nombre");
+        } catch (DataAccessException e) {
+            throw new ApiException(409, "No se pudo crear la sala: " + mensajeCausa(e));
+        }
+    }
+
     public List<Map<String, Object>> getSesiones() {return consulta.getSesiones();}
     public int buscarSesiones(String fecha, String hora, int sala_id, int duracion_minutos) {return consulta.buscarSesiones(fecha, hora, sala_id, duracion_minutos);}
-    public void crearSesion(String fecha, String hora, int pelicula_id, int sala_id) {consulta.crearSesion(fecha, hora, pelicula_id, sala_id);}
+
+    public void crearSesion(String authHeader, String fecha, String hora, int pelicula_id, int sala_id) {
+        auth.requerirAdmin(authHeader);
+        if (fecha == null || fecha.trim().isEmpty() || hora == null || hora.trim().isEmpty()) {
+            throw new ApiException(400, "Indica la fecha y la hora de la sesión");
+        }
+        try {
+            consulta.crearSesion(fecha.trim(), hora.trim(), pelicula_id, sala_id);
+        } catch (DataAccessException e) {
+            throw new ApiException(409, "No se pudo crear la sesión: " + mensajeCausa(e));
+        }
+    }
+
     public Integer getDuracion(int pelicula_id) {return consulta.getDuracion(pelicula_id);}
 
-    public void enviarMensajeContacto(String nombre, String email, String tipo, String asunto, String mensaje) {
+    // ---------- Editar / eliminar salas (solo ADMIN) ----------
+
+    public Map<String, Object> actualizarSala(String authHeader, int id, Object nombre, Object precioAleatorio, Object precioElegido, Object descripcion) {
+        auth.requerirAdmin(authHeader);
+        if (!consulta.existeTipoSala(id)) {
+            throw new ApiException(404, "Sala no encontrada");
+        }
+        String nombreLimpio = nombre == null ? "" : String.valueOf(nombre).trim();
+        double pAleatorio = parsearPrecio(precioAleatorio, "aleatorio");
+        double pElegido = parsearPrecio(precioElegido, "elegido");
+        String desc = descripcion == null ? "" : String.valueOf(descripcion).trim();
+        validarDatosSala(nombreLimpio, pAleatorio, pElegido, desc);
+        try {
+            consulta.actualizarTipoSala(id, nombreLimpio, pAleatorio, pElegido, desc);
+        } catch (DuplicateKeyException e) {
+            throw new ApiException(409, "Ya existe una sala con ese nombre");
+        }
+        Map<String, Object> respuesta = new LinkedHashMap<>();
+        respuesta.put("ok", true);
+        respuesta.put("mensaje", "Sala actualizada correctamente");
+        return respuesta;
+    }
+
+    public Map<String, Object> eliminarSala(String authHeader, int id) {
+        auth.requerirAdmin(authHeader);
+        if (!consulta.existeTipoSala(id)) {
+            throw new ApiException(404, "Sala no encontrada");
+        }
+        try {
+            consulta.borrarTipoSala(id);
+        } catch (DataIntegrityViolationException e) {
+            throw new ApiException(409, "No se puede eliminar la sala porque tiene sesiones o tickets asociados");
+        } catch (DataAccessException e) {
+            throw new ApiException(409, "No se puede eliminar la sala porque tiene sesiones o tickets asociados");
+        }
+        Map<String, Object> respuesta = new LinkedHashMap<>();
+        respuesta.put("ok", true);
+        respuesta.put("mensaje", "Sala eliminada correctamente");
+        return respuesta;
+    }
+
+    // ---------- Contacto: guarda el mensaje y crea un reporte PENDIENTE ----------
+
+    public void enviarMensajeContacto(String authHeader, String nombre, String email, String tipo, String asunto, String mensaje) {
+        UsuarioSesion usuario = auth.usuarioOpcional(authHeader);
         if (nombre == null || email == null || mensaje == null) {
             throw new IllegalArgumentException("Por favor, complete todos los campos");
         }
@@ -170,6 +318,47 @@ public class ConsultaService {
             throw new IllegalArgumentException("El mensaje no puede superar los 2000 caracteres");
         }
 
-        consulta.guardarMensajeContacto(nombreLimpio, emailLimpio, tipoLimpio, asuntoLimpio, mensajeLimpio);
+        reportes.crearDesdeContacto(usuario == null ? null : usuario.id,
+                nombreLimpio, emailLimpio, tipoLimpio, asuntoLimpio, mensajeLimpio);
+    }
+
+    private static void validarDatosSala(String nombre, double precioAleatorio, double precioElegido, String descripcion) {
+        if (nombre == null || nombre.trim().isEmpty()) {
+            throw new ApiException(400, "El nombre de la sala es obligatorio");
+        }
+        if (nombre.trim().length() > 100) {
+            throw new ApiException(400, "El nombre de la sala no puede superar los 100 caracteres");
+        }
+        if (Double.isNaN(precioAleatorio) || Double.isInfinite(precioAleatorio) || precioAleatorio < 0 || precioAleatorio > 999.99) {
+            throw new ApiException(400, "El precio aleatorio debe estar entre 0 y 999.99");
+        }
+        if (Double.isNaN(precioElegido) || Double.isInfinite(precioElegido) || precioElegido < 0 || precioElegido > 999.99) {
+            throw new ApiException(400, "El precio elegido debe estar entre 0 y 999.99");
+        }
+        if (descripcion != null && descripcion.trim().length() > 1000) {
+            throw new ApiException(400, "La descripción no puede superar los 1000 caracteres");
+        }
+    }
+
+    private static double parsearPrecio(Object valor, String cual) {
+        if (valor == null) {
+            throw new ApiException(400, "El precio " + cual + " es obligatorio");
+        }
+        try {
+            double numero = valor instanceof Number n
+                    ? n.doubleValue()
+                    : Double.parseDouble(String.valueOf(valor).trim().replace(',', '.'));
+            if (Double.isNaN(numero) || Double.isInfinite(numero)) {
+                throw new NumberFormatException();
+            }
+            return numero;
+        } catch (NumberFormatException e) {
+            throw new ApiException(400, "El precio " + cual + " debe ser un número válido");
+        }
+    }
+
+    private static String mensajeCausa(DataAccessException e) {
+        String causa = e.getMostSpecificCause() == null ? null : e.getMostSpecificCause().getMessage();
+        return causa == null || causa.isBlank() ? "los datos no son válidos" : causa;
     }
 }
