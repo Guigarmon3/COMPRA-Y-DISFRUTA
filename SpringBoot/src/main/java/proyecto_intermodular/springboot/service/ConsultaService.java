@@ -38,9 +38,14 @@ public class ConsultaService {
 
     public Map<String, Object> ObtenerCat(int i ){return consulta.obtenerCategoriaDePelicula(i);}
 
-    public void CrearUsuario(Usuario usuario) {
+    public void CrearUsuario(String authHeader, Usuario usuario) {
         if (usuario == null) {
             throw new IllegalArgumentException("Datos de usuario no válidos");
+        }
+        // Solo un administrador puede crear cuentas con rol distinto de CLIENTE
+        ROL rol = usuario.rol == null ? ROL.CLIENTE : usuario.rol;
+        if (rol != ROL.CLIENTE) {
+            auth.requerirAdmin(authHeader);
         }
         String nombre = usuario.nombre == null ? "" : usuario.nombre.trim();
         String email = usuario.email == null ? "" : usuario.email.trim();
@@ -65,6 +70,7 @@ public class ConsultaService {
         usuario.nombre = nombre;
         usuario.email = email;
         usuario.passwd = passwd;
+        usuario.rol = rol;
         try {
             consulta.CrearUsuario(usuario);
         } catch (DuplicateKeyException e) {

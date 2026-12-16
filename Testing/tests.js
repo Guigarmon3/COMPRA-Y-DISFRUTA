@@ -51,6 +51,8 @@ async function crearUsuarioTest() {
     const nombre = document.getElementById("admin-register-nombre").value.trim();
     const email = document.getElementById("admin-register-email").value.trim();
     const passwd = document.getElementById("admin-register-passwd").value;
+    const selectRol = document.getElementById("admin-register-rol");
+    const rol = selectRol ? selectRol.value : "CLIENTE";
     if (!nombre || !email || !passwd) {
         pushNotifyError("Error", "Por favor, complete todos los campos");
         return false;
@@ -59,15 +61,18 @@ async function crearUsuarioTest() {
     try {
         const datos = await apiJson("/api/crearUsuario", {
             method: "POST",
-            body: { nombre: nombre, email: email, passwd: passwd }
+            auth: true,
+            body: { nombre: nombre, email: email, passwd: passwd, rol: rol }
         });
         if (datos && datos.ok === false) {
             throw new Error(datos.mensaje || "No se pudo crear el usuario");
         }
-        PushNotify("Usuarios", "Usuario creado correctamente");
+        const etiquetaRol = rol === "ADMIN" ? "administrador" : (rol === "SUPPORTER" ? "supporter" : "cliente");
+        PushNotify("Usuarios", "Usuario creado correctamente como " + etiquetaRol);
         document.getElementById("admin-register-nombre").value = "";
         document.getElementById("admin-register-email").value = "";
         document.getElementById("admin-register-passwd").value = "";
+        if (selectRol) selectRol.value = "CLIENTE";
         if (typeof cargarUsuariosAdmin === "function") cargarUsuariosAdmin();
         return true;
     } catch (error) {
@@ -438,5 +443,292 @@ async function CrearSesionPanel() {
         return false;
     } finally {
         creandoSesionPanel = false;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Pestaña Debug del panel (solo ADMIN): selectores y pruebas rápidas de la API
+// ---------------------------------------------------------------------------
+
+function textoOpcionDebug(valor, respaldo) {
+    return valor === undefined || valor === null || String(valor).trim() === "" ? respaldo : String(valor);
+}
+
+// Rellena los desplegables de Debug: sesiones, películas y salas físicas
+let cargandoSelectsDebug = false;
+
+async function cargarSelectsDebug() {
+    if (cargandoSelectsDebug) return;
+    cargandoSelectsDebug = true;
+    try {
+        const [peliculas, salas, sesiones] = await Promise.all([
+            apiJson("/api/Peliculas").catch(() => []),
+            apiJson("/api/Salas").catch(() => []),
+            apiJson("/api/sesiones/").catch(() => [])
+        ]);
+
+        const poblar = (id, opciones, textoVacio) => {
+            const select = document.getElementById(id);
+            if (!select) return;
+            const anterior = select.value;
+            select.textContent = "";
+            if (opciones.length === 0) {
+                const vacia = document.createElement("option");
+                vacia.value = "";
+                vacia.disabled = true;
+                vacia.selected = true;
+                vacia.textContent = textoVacio;
+                select.appendChild(vacia);
+                return;
+            }
+            opciones.forEach(([valor, texto]) => {
+                const opcion = document.createElement("option");
+                opcion.value = String(valor);
+                opcion.textContent = texto;
+                select.appendChild(opcion);
+            });
+            select.value = anterior && opciones.some(([valor]) => String(valor) === String(anterior))
+                ? anterior
+                : String(opciones[0][0]);
+        };
+
+        poblar(
+            "debug-pelicula",
+            (Array.isArray(peliculas) ? peliculas : []).map(p => [p.id, textoOpcionDebug(p.nombre, "Película " + p.id)]),
+            "Sin películas"
+        );
+
+        poblar(
+            "debug-sala",
+            (Array.isArray(salas) ? salas : []).map(s => [
+                s.id,
+                textoOpcionDebug(s.nombre, "Sala " + s.id) + (s.tipo ? " (" + s.tipo + ")" : "")
+            ]),
+            "Sin salas"
+        );
+
+        poblar(
+            "debug-sesion",
+            (Array.isArray(sesiones) ? sesiones : []).map(s => {
+                const fecha = String(s.fecha || "").slice(0, 10);
+                const partes = fecha.split("-");
+                const fechaBonita = partes.length === 3 ? partes[2] + "/" + partes[1] + "/" + partes[0] : fecha;
+                const hora = String(s.hora || "").slice(0, 5);
+                return [
+                    s.id,
+                    "#" + s.id + " · " + textoOpcionDebug(s.nombre_pelicula, "Película")
+                        + " · " + fechaBonita + " " + hora + (s.tipo_sala ? " · " + s.tipo_sala : "")
+                ];
+            }),
+            "Sin sesiones"
+        );
+    } finally {
+        cargandoSelectsDebug = false;
+    }
+}
+
+async function contarCategoriasTest() {
+    console.clear();
+    try {
+        const categorias = await apiJson("/api/categorias/all");
+        const lista = Array.isArray(categorias) ? categorias : [];
+        console.log("Categorías:", lista);
+        const nombres = lista.map(c => c.nombre).filter(Boolean).join(", ");
+        PushNotify("Categorías", "Hay " + lista.length + " categorías" + (nombres ? ": " + nombres : ""));
+        return lista.length;
+    } catch (error) {
+        pushNotifyError("Error", error.message || "No se pudieron contar las categorías");
+    }
+}
+
+async function mostrarDuracionesTest() {
+    console.clear();
+    try {
+        const peliculas = await apiJson("/api/Peliculas");
+        const lista = Array.isArray(peliculas) ? peliculas : [];
+        const filas = lista.map(p => ({
+            id: p.id,
+            pelicula: p.nombre,
+            duracion_min: p.duracion_min
+        }));
+        if (typeof console.table === "function") console.table(filas);
+        filas.forEach(f => console.log(f.pelicula + ": " + (f.duracion_min != null ? f.duracion_min + " min" : "sin duración")));
+        PushNotify("Duraciones", filas.length === 0
+            ? "No hay películas"
+            : "Consultadas " + filas.length + " películas (detalle en la consola)");
+        return filas;
+    } catch (error) {
+        pushNotifyError("Error", error.message || "No se pudieron obtener las duraciones");
+    }
+}
+
+async function contarTicketsTest() {
+    console.clear();
+    if (!getToken()) {
+        pushNotifyError("Error", "Debes iniciar sesión para contar los tickets");
+        return;
+    }
+    try {
+        const tickets = await apiJson("/api/tickets", { auth: true });
+        const lista = Array.isArray(tickets) ? tickets : [];
+        const conCuenta = lista.filter(t => String(t.usuario_email || "").trim()).length;
+        const importe = lista.reduce((total, t) => total + (Number(t.precio_total) || 0), 0);
+        console.log("Tickets:", { total: lista.length, conCuenta, invitado: lista.length - conCuenta, importe: importe.toFixed(2) });
+        PushNotify("Tickets", lista.length + " tickets en total · " + conCuenta + " con cuenta · "
+            + (lista.length - conCuenta) + " de invitado · " + importe.toFixed(2).replace(".", ",") + " €");
+        return lista.length;
+    } catch (error) {
+        pushNotifyError("Error", error.message || "No se pudieron contar los tickets");
+    }
+}
+
+async function contarButacasTest() {
+    console.clear();
+    const select = document.getElementById("debug-sesion");
+    const id = select ? select.value : "";
+    if (!id) {
+        pushNotifyError("Error", "Elige una sesión para contar sus butacas");
+        return;
+    }
+    try {
+        const butacas = await apiJson("/api/getButacasFromSesion/" + encodeURIComponent(id));
+        const lista = Array.isArray(butacas) ? butacas : [];
+        const libres = lista.filter(b => String(b.estado || "").toUpperCase() === "LIBRE").length;
+        const ocupadas = lista.filter(b => String(b.estado || "").toUpperCase() === "OCUPADA").length;
+        console.log("Sesión #" + id + ":", { total: lista.length, libres, ocupadas, butacas: lista });
+        PushNotify("Butacas", "Sesión #" + id + ": " + libres + " libres y " + ocupadas + " ocupadas de " + lista.length);
+        return { total: lista.length, libres, ocupadas };
+    } catch (error) {
+        pushNotifyError("Error", error.message || "No se pudieron contar las butacas");
+    }
+}
+
+let comprobandoSolapeDebug = false;
+
+async function comprobarSolapeTest() {
+    if (comprobandoSolapeDebug) return;
+    console.clear();
+    const valorDe = id => {
+        const campo = document.getElementById(id);
+        return campo ? campo.value : "";
+    };
+    const peliculaId = valorDe("debug-pelicula");
+    const salaId = valorDe("debug-sala");
+    const fechaIso = valorDe("debug-fecha");
+    const horaLocal = valorDe("debug-hora");
+    if (!peliculaId || !salaId || !fechaIso || !horaLocal) {
+        pushNotifyError("Error", "Elige película, sala, fecha y hora para comprobar el solape");
+        return;
+    }
+    const partes = fechaIso.split("-");
+    if (partes.length !== 3 || partes.some(p => !p)) {
+        pushNotifyError("Error", "Fecha no válida");
+        return;
+    }
+    const fecha = partes[2] + "-" + partes[1] + "-" + partes[0];
+    const hora = horaLocal.length === 5 ? horaLocal + ":00" : horaLocal.slice(0, 8);
+    comprobandoSolapeDebug = true;
+    try {
+        const libre = await countSesiones(fecha, hora, Number(salaId), Number(peliculaId));
+        console.log("Comprobación de solape:", { fecha, hora, salaId: Number(salaId), peliculaId: Number(peliculaId), libre });
+        if (libre) PushNotify("Solape", "Libre: no hay ninguna sesión que se solape en esa sala, fecha y hora");
+        else pushNotifyError("Solape", "Ocupado: ya hay una sesión que se solapa en ese lapso");
+        return libre;
+    } catch (error) {
+        pushNotifyError("Error", error.message || "No se pudo comprobar el solape");
+    } finally {
+        comprobandoSolapeDebug = false;
+    }
+}
+
+async function probarMeTest() {
+    console.clear();
+    if (!getToken()) {
+        pushNotifyError("Error", "Debes iniciar sesión para probar /api/me");
+        return;
+    }
+    try {
+        const inicio = performance.now();
+        const datos = await apiJson("/api/me", { auth: true });
+        const ms = Math.round(performance.now() - inicio);
+        const usuario = datos && datos.usuario ? datos.usuario : null;
+        console.log("/api/me →", datos, "(" + ms + " ms)");
+        PushNotify("API /api/me", "OK en " + ms + " ms"
+            + (usuario ? " · " + usuario.nombre + " (" + usuario.rol + ")" : ""));
+        return datos;
+    } catch (error) {
+        pushNotifyError("Error", "/api/me falló" + (error.status ? " (" + error.status + ")" : "") + ": " + (error.message || ""));
+    }
+}
+
+async function probarLoginIncorrectoTest() {
+    console.clear();
+    const email = "debug-" + Date.now() + "@cine.com";
+    try {
+        const datos = await apiJson("/api/login", {
+            method: "POST",
+            body: { email: email, passwd: "contrasena-incorrecta" }
+        });
+        console.log("Login incorrecto → respuesta inesperada:", datos);
+        pushNotifyError("Prueba 401", "El login incorrecto no devolvió 401: " + JSON.stringify(datos));
+    } catch (error) {
+        if (error.status === 401) {
+            console.log("Login incorrecto → 401 correcto:", error.datos);
+            PushNotify("Prueba 401", "Correcto: el login incorrecto devuelve 401 · " + (error.message || ""));
+        } else {
+            console.log("Login incorrecto → estado inesperado:", error.status, error.datos);
+            pushNotifyError("Prueba 401", "Estado inesperado " + (error.status || "?") + ": " + (error.message || ""));
+        }
+    }
+}
+
+async function probarSinTokenTest() {
+    console.clear();
+    try {
+        const datos = await apiJson("/api/me");
+        console.log("Sin token → respuesta inesperada:", datos);
+        pushNotifyError("Prueba 401", "La petición sin token no devolvió 401");
+    } catch (error) {
+        if (error.status === 401) {
+            console.log("Sin token → 401 correcto:", error.datos);
+            PushNotify("Prueba 401", "Correcto: /api/me sin token devuelve 401 · " + (error.message || ""));
+        } else {
+            console.log("Sin token → estado inesperado:", error.status, error.datos);
+            pushNotifyError("Prueba 401", "Estado inesperado " + (error.status || "?") + ": " + (error.message || ""));
+        }
+    }
+}
+
+async function probar404Test() {
+    console.clear();
+    try {
+        const datos = await apiJson("/api/ruta-inexistente-" + Date.now());
+        console.log("Ruta inexistente → respuesta inesperada:", datos);
+        pushNotifyError("Prueba 404", "La ruta inexistente no devolvió 404");
+    } catch (error) {
+        if (error.status === 404) {
+            console.log("Ruta inexistente → 404 correcto:", error.datos);
+            PushNotify("Prueba 404", "Correcto: una ruta inexistente devuelve 404");
+        } else {
+            console.log("Ruta inexistente → estado inesperado:", error.status, error.datos);
+            pushNotifyError("Prueba 404", "Estado inesperado " + (error.status || "?") + ": " + (error.message || ""));
+        }
+    }
+}
+
+async function probarSaludTest() {
+    console.clear();
+    try {
+        const inicio = performance.now();
+        const peliculas = await apiJson("/api/Peliculas");
+        const ms = Math.round(performance.now() - inicio);
+        const lista = Array.isArray(peliculas) ? peliculas : [];
+        console.log("Salud del backend → OK (" + ms + " ms), " + lista.length + " películas");
+        PushNotify("Salud del backend", "Backend operativo (" + ms + " ms) · " + lista.length + " películas en catálogo");
+        return { ok: true, ms, peliculas: lista.length };
+    } catch (error) {
+        console.log("Salud del backend → fallo:", error);
+        pushNotifyError("Salud del backend", "El backend no responde: " + (error.message || "error de red"));
+        return { ok: false, error: error.message };
     }
 }

@@ -1,5 +1,6 @@
 package proyecto_intermodular.springboot.service;
 
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import proyecto_intermodular.springboot.Modal.UsuarioSesion;
@@ -14,6 +15,9 @@ import java.util.Map;
 @Service
 public class ReporteService {
 
+    /** Los reportes resueltos o desestimados se conservan este número de días. */
+    public static final int DIAS_RETENCION = 5;
+
     private final ReporteRepository repo;
     private final AuthService auth;
 
@@ -22,8 +26,15 @@ public class ReporteService {
         this.auth = auth;
     }
 
+    /** Purga periódica (cada hora) de los reportes cerrados que ya han caducado. */
+    @Scheduled(fixedDelay = 3600000, initialDelay = 30000)
+    public void purgarReportesCerrados() {
+        repo.purgarCerrados(DIAS_RETENCION);
+    }
+
     public List<Map<String, Object>> listar(String authHeader) {
         UsuarioSesion usuario = auth.requerirStaff(authHeader);
+        repo.purgarCerrados(DIAS_RETENCION);
         List<Map<String, Object>> salida = new ArrayList<>();
         for (Map<String, Object> fila : repo.listar()) {
             salida.add(enriquecer(fila, usuario));
@@ -33,6 +44,7 @@ public class ReporteService {
 
     public Map<String, Object> obtener(String authHeader, int id) {
         UsuarioSesion usuario = auth.requerirStaff(authHeader);
+        repo.purgarCerrados(DIAS_RETENCION);
         return enriquecer(exigirReporte(id), usuario);
     }
 
@@ -112,6 +124,10 @@ public class ReporteService {
                 : limpio;
         repo.cambiarEstado(id, nuevoEstado);
         repo.agregarHistorial(id, usuario.id, accion, detalle);
+        if (!desestimar) {
+            // Cuenta como resuelto para quien lo cierra (el responsable o el admin)
+            repo.incrementarResueltos(usuario.id);
+        }
         return respuesta(id, usuario, desestimar ? "Reporte desestimado" : "Reporte resuelto");
     }
 

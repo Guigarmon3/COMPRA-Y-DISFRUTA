@@ -14,6 +14,18 @@ ALTER TABLE usuario
   MODIFY COLUMN rol ENUM('ADMIN','SUPPORTER','CLIENTE') NOT NULL DEFAULT 'CLIENTE';
 
 -- ------------------------------------------------------------
+-- 1b. Contador de reportes resueltos por persona (idempotente)
+-- ------------------------------------------------------------
+SET @col_resueltos := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'usuario' AND COLUMN_NAME = 'resueltos');
+SET @sql_resueltos := IF(@col_resueltos = 0,
+  'ALTER TABLE usuario ADD COLUMN resueltos INT NOT NULL DEFAULT 0',
+  'SELECT 1');
+PREPARE stmt_resueltos FROM @sql_resueltos;
+EXECUTE stmt_resueltos;
+DEALLOCATE PREPARE stmt_resueltos;
+
+-- ------------------------------------------------------------
 -- 2. Tokens de sesión (autenticación con Bearer token)
 -- ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS sesion_token (
@@ -137,3 +149,10 @@ INSERT IGNORE INTO reporte_historial (id, reporte_id, usuario_id, accion, detall
 
 INSERT IGNORE INTO reporte_sugerencia (id, reporte_id, usuario_id, texto, fecha) VALUES
 (1, 2, 11, 'Se podría reutilizar el buscador de sesiones para filtrar por género.', '2026-12-13 17:30:00');
+
+-- ------------------------------------------------------------
+-- 7. Relleno inicial del contador de resueltos (solo cuentas aún a cero)
+-- ------------------------------------------------------------
+UPDATE usuario u
+SET resueltos = (SELECT COUNT(*) FROM reporte_historial h WHERE h.usuario_id = u.id AND h.accion = 'RESUELTO')
+WHERE u.resueltos = 0;

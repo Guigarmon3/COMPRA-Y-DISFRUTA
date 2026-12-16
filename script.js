@@ -565,9 +565,10 @@ async function MostrarSalas() {
     const rejilla = document.createElement("div");
     rejilla.className = "salas-grid";
 
-    [...tipos.values()].forEach(datos => {
+    [...tipos.values()].forEach((datos, indice) => {
         const tarjeta = document.createElement("article");
         tarjeta.className = "sala-card";
+        tarjeta.dataset.acento = String(indice % 6);
 
         const cabecera = document.createElement("div");
         cabecera.className = "sala-card-cabecera";
@@ -1084,6 +1085,7 @@ async function crearUsuario() {
             throw new Error(motivoErrorCrearUsuario(respuesta, datos));
         }
 
+        guardarCredencialNavegador(email, passwd, nombre);
         PushNotify("Creación de Usuario", "Usuario creado correctamente");
 
         document.getElementById("form-registro").reset();
@@ -1216,8 +1218,28 @@ function aplicarSesionUI() {
         const modalAdmin = document.getElementById("modal-admin");
         if (modalAdmin && !modalAdmin.hidden) cerrarAdmin();
     }
+    actualizarPrefillContacto();
     actualizarUIResenas();
     programarAjusteHeader();
+}
+
+// Pide al gestor de contraseñas del navegador que guarde (o actualice) la credencial
+function guardarCredencialNavegador(email, passwd, nombre) {
+    try {
+        if (typeof window.PasswordCredential !== "function" || !navigator.credentials
+            || typeof navigator.credentials.store !== "function") {
+            return;
+        }
+        const credencial = new window.PasswordCredential({
+            id: email,
+            password: passwd,
+            name: nombre || email
+        });
+        const resultado = navigator.credentials.store(credencial);
+        if (resultado && typeof resultado.catch === "function") resultado.catch(() => {});
+    } catch (_) {
+        // Algunos navegadores o contextos no permiten guardar credenciales; no afecta al login
+    }
 }
 
 async function iniciarSesion() {
@@ -1238,6 +1260,7 @@ async function iniciarSesion() {
             throw new Error("Email o contraseña incorrectos");
         }
         guardarSesion(datos.token, datos.usuario);
+        guardarCredencialNavegador(email, passwd, (datos.usuario && datos.usuario.nombre) || email);
         aplicarSesionUI();
         document.getElementById("form-login").reset();
         cerrarLogin();
@@ -1250,7 +1273,29 @@ async function iniciarSesion() {
     }
 }
 
+let confirmandoCierreSesion = false;
+
 async function cerrarSesion() {
+    if (confirmandoCierreSesion) return;
+    if (!getToken() && !getUsuarioSesion()) return;
+    confirmandoCierreSesion = true;
+    try {
+        const resultado = await Swal.fire({
+            title: "¿Cerrar sesión?",
+            text: "Tendrás que volver a iniciar sesión para comprar, escribir reseñas o entrar al panel.",
+            icon: "question",
+            showCancelButton: true,
+            confirmButtonText: "Sí, cerrar sesión",
+            cancelButtonText: "Cancelar",
+            background: "#1e293b",
+            color: "#cbd5e1",
+            confirmButtonColor: "#f97316",
+            cancelButtonColor: "#475569"
+        });
+        if (!resultado || !resultado.isConfirmed) return;
+    } finally {
+        confirmandoCierreSesion = false;
+    }
     try {
         if (getToken()) await apiJson("/api/logout", { method: "POST", auth: true });
     } catch (_) { /* la sesión local se limpia igualmente */ }
@@ -1894,6 +1939,41 @@ const AYUDA_CONTACTO_DEFECTO = {
     ayuda: "Selecciona el tipo de contacto para ver qué información nos ayuda más."
 };
 
+let prefillContacto = { activo: false, nombre: "", email: "" };
+
+// Si hay sesión, rellena nombre y email con los originales de la cuenta (se pueden modificar)
+function actualizarPrefillContacto() {
+    const campoNombre = document.getElementById("contacto-nombre");
+    const campoEmail = document.getElementById("contacto-email");
+    const aviso = document.getElementById("contacto-prefill");
+    if (!campoNombre || !campoEmail) return;
+    const usuario = getUsuarioSesion();
+    const autenticado = Boolean(getToken() && usuario);
+    const nombreCuenta = autenticado ? String(usuario.nombre || "").trim() : "";
+    const emailCuenta = autenticado ? String(usuario.email || "").trim() : "";
+
+    if (autenticado && emailCuenta) {
+        campoNombre.value = nombreCuenta;
+        campoEmail.value = emailCuenta;
+        prefillContacto = { activo: true, nombre: nombreCuenta, email: emailCuenta };
+        if (aviso) {
+            aviso.textContent = "Estos son tu nombre y tu email originales de tu cuenta. Puedes modificarlos antes de enviar.";
+            aviso.hidden = false;
+        }
+        return;
+    }
+
+    if (prefillContacto.activo) {
+        if (campoNombre.value === prefillContacto.nombre) campoNombre.value = "";
+        if (campoEmail.value === prefillContacto.email) campoEmail.value = "";
+    }
+    prefillContacto = { activo: false, nombre: "", email: "" };
+    if (aviso) {
+        aviso.hidden = true;
+        aviso.textContent = "";
+    }
+}
+
 function actualizarAyudaContacto() {
     const tipo = document.getElementById("contacto-tipo");
     const asunto = document.getElementById("contacto-asunto");
@@ -1958,6 +2038,20 @@ async function enviarContacto() {
         return;
     }
 
+    const confirmacion = await Swal.fire({
+        title: "¿Enviar el mensaje?",
+        text: "Lo recibirá el equipo de Taquik y te responderemos en el email indicado.",
+        icon: "question",
+        showCancelButton: true,
+        confirmButtonText: "Sí, enviar",
+        cancelButtonText: "Cancelar",
+        background: "#1e293b",
+        color: "#cbd5e1",
+        confirmButtonColor: "#f97316",
+        cancelButtonColor: "#475569"
+    });
+    if (!confirmacion || !confirmacion.isConfirmed) return;
+
     boton.disabled = true;
     boton.textContent = "Enviando...";
 
@@ -1982,6 +2076,7 @@ async function enviarContacto() {
         formulario.reset();
         actualizarAyudaContacto();
         actualizarContadorContacto();
+        actualizarPrefillContacto();
         caja.classList.add("ok");
         caja.textContent = "¡Mensaje enviado! Te contestaremos en el email que nos has dejado.";
     } catch (error) {
@@ -2373,6 +2468,27 @@ async function guardarResena() {
         }
     }
     if (boton && boton.disabled) return;
+
+    const esEdicion = Boolean(miResena);
+    const confirmacion = await Swal.fire({
+        title: esEdicion ? "¿Guardar los cambios de tu reseña?" : "¿Publicar tu reseña?",
+        text: esEdicion
+            ? "Tu reseña actual se sustituirá por esta nueva versión."
+            : "Tu reseña se publicará en la sección de reseñas de Taquik.",
+        icon: "question",
+        showCancelButton: true,
+        confirmButtonText: esEdicion ? "Sí, guardar cambios" : "Sí, publicar",
+        cancelButtonText: "Cancelar",
+        background: "#1e293b",
+        color: "#cbd5e1",
+        confirmButtonColor: "#f97316",
+        cancelButtonColor: "#475569"
+    });
+    if (!confirmacion || !confirmacion.isConfirmed) {
+        if (caja) caja.textContent = esEdicion ? "No se han guardado los cambios." : "No se ha publicado la reseña.";
+        return;
+    }
+
     if (boton) { boton.disabled = true; boton.textContent = "Guardando..."; }
 
     try {
@@ -2381,7 +2497,7 @@ async function guardarResena() {
             datos = await apiJson("/api/resenas", {
                 method: "POST",
                 auth: true,
-                body: { texto: texto, puntuacion: puntuacion }
+                body: { texto: texto, puntuacion: puntuacion, confirmar: esEdicion }
             });
         } catch (error) {
             const requiereConfirmacion = error.status === 409 && error.datos && error.datos.requiereConfirmacion;
@@ -2426,6 +2542,7 @@ async function guardarResena() {
 // ---------- Panel de staff: Admin Panel / Work Panel ----------
 
 let reportesCache = [];
+let resueltosPorPersonaCache = [];
 let reporteSeleccionadoId = null;
 let filtroReportesActual = "pendientes";
 let peticionReportes = 0;
@@ -2477,13 +2594,22 @@ function prepararPanelStaff(rol) {
             ? "Consulta los usuarios registrados, cambia su rol entre Cliente y Supporter o elimina cuentas sin registros asociados."
             : "Consulta los usuarios registrados. Solo un administrador puede cambiar roles, crear o eliminar usuarios.";
     }
-    reporteSeleccionadoId = null;
+    reportesCache = [];
+    resueltosPorPersonaCache = [];
+    ticketsStaffCache = [];
+    usuariosAdminCache = [];
     filtroReportesActual = "pendientes";
-    const detalle = document.getElementById("reporte-detalle");
-    if (detalle) {
-        detalle.textContent = "";
-        detalle.appendChild(crearNodo("p", "admin-vacio", "Selecciona un reporte de la lista para ver su detalle y las acciones disponibles."));
-    }
+    ocultarDetalleReporte();
+    const aviso = document.getElementById("reportes-aviso");
+    if (aviso) { aviso.hidden = true; aviso.textContent = ""; }
+    const resueltos = document.getElementById("reportes-resueltos-por-persona");
+    if (resueltos) resueltos.textContent = "";
+    const resultadoTickets = document.getElementById("tickets-filtro-resultado");
+    if (resultadoTickets) resultadoTickets.textContent = "";
+    CAMPOS_FILTRO_TICKETS.forEach(idCampo => {
+        const campo = document.getElementById(idCampo);
+        if (campo) campo.value = "";
+    });
     if (esAdmin && typeof crearOpcionesCategoria === "function") crearOpcionesCategoria();
     if (esAdmin && typeof cargarSelectsCatalogoPanel === "function") cargarSelectsCatalogoPanel();
     cambiarTabAdmin("reportes");
@@ -2492,14 +2618,14 @@ function prepararPanelStaff(rol) {
 function cambiarTabAdmin(tab) {
     const usuario = getUsuarioSesion() || {};
     const esAdmin = usuario.rol === "ADMIN";
-    if (tab === "catalogo" && !esAdmin) tab = "reportes";
+    if ((tab === "catalogo" || tab === "debug") && !esAdmin) tab = "reportes";
     tabAdminActual = tab;
     document.querySelectorAll("#modal-admin .admin-tab").forEach(boton => {
         const activo = boton.dataset.tab === tab;
         boton.classList.toggle("activo", activo);
         boton.setAttribute("aria-selected", String(activo));
     });
-    ["reportes", "tickets", "usuarios", "catalogo"].forEach(nombre => {
+    ["reportes", "tickets", "usuarios", "catalogo", "debug"].forEach(nombre => {
         const panel = document.getElementById("admin-panel-" + nombre);
         if (panel) panel.hidden = nombre !== tab;
     });
@@ -2512,6 +2638,8 @@ function cambiarTabAdmin(tab) {
     } else if (tab === "catalogo") {
         if (typeof crearOpcionesCategoria === "function") crearOpcionesCategoria();
         if (typeof cargarSelectsCatalogoPanel === "function") cargarSelectsCatalogoPanel();
+    } else if (tab === "debug") {
+        if (typeof cargarSelectsDebug === "function") cargarSelectsDebug();
     }
 }
 
@@ -2537,6 +2665,7 @@ async function cargarReportes() {
         const datos = await apiJson("/api/reportes", { auth: true });
         if (peticion !== peticionReportes) return;
         reportesCache = Array.isArray(datos) ? datos : [];
+        cargarResueltosPorPersona();
     } catch (error) {
         if (peticion !== peticionReportes) return;
         if (error.status === 401 || error.status === 403) {
@@ -2550,8 +2679,65 @@ async function cargarReportes() {
     if (reporteSeleccionadoId != null) {
         const actual = reportesCache.find(r => r.id === reporteSeleccionadoId);
         if (actual) pintarDetalleReporte(actual);
+        else ocultarDetalleReporte();
     }
     pintarListaReportes();
+}
+
+function ocultarDetalleReporte() {
+    const layout = document.getElementById("reportes-layout");
+    const detalle = document.getElementById("reporte-detalle");
+    const cuerpo = document.getElementById("reporte-detalle-cuerpo");
+    if (layout) layout.classList.remove("reporte-abierto");
+    if (detalle) detalle.hidden = true;
+    if (cuerpo) cuerpo.textContent = "";
+    reporteSeleccionadoId = null;
+}
+
+function cerrarDetalleReporte() {
+    ocultarDetalleReporte();
+    pintarListaReportes();
+}
+
+async function cargarResueltosPorPersona() {
+    if (!getToken()) return;
+    let datos;
+    try {
+        datos = await apiJson("/api/usuarios", { auth: true });
+    } catch (error) {
+        if (error.status === 401) { cuentaSesionInvalida(error.message); return; }
+        return; // se conserva lo último mostrado
+    }
+    resueltosPorPersonaCache = Array.isArray(datos) ? datos : [];
+    pintarResueltosPorPersona();
+}
+
+function pintarResueltosPorPersona() {
+    const cont = document.getElementById("reportes-resueltos-por-persona");
+    if (!cont) return;
+    cont.textContent = "";
+    const esStaff = u => {
+        const rol = String(u.rol || "").toUpperCase();
+        return rol === "ADMIN" || rol === "SUPPORTER";
+    };
+    const lista = resueltosPorPersonaCache
+        .filter(u => Number(u.resueltos || 0) > 0 || esStaff(u))
+        .sort((a, b) => Number(b.resueltos || 0) - Number(a.resueltos || 0)
+            || String(a.nombre || "").localeCompare(String(b.nombre || ""), "es"));
+    if (lista.length === 0) {
+        cont.appendChild(crearNodo("p", "reportes-resueltos-vacio", "Todavía no hay reportes resueltos por nadie."));
+        return;
+    }
+    lista.forEach(u => {
+        const total = Number(u.resueltos || 0);
+        const item = crearNodo("div", "reportes-resuelto-item");
+        item.append(
+            crearNodo("span", "reportes-resuelto-nombre", u.nombre || u.email || "Usuario"),
+            chipRol(u.rol),
+            crearNodo("span", "reportes-resuelto-cuenta", total + (total === 1 ? " resuelto" : " resueltos"))
+        );
+        cont.appendChild(item);
+    });
 }
 
 function pintarListaReportes() {
@@ -2569,9 +2755,28 @@ function pintarListaReportes() {
         boton.setAttribute("aria-pressed", String(activo));
     });
 
+    const aviso = document.getElementById("reportes-aviso");
+    if (aviso) {
+        if (filtroReportesActual === "resueltos") {
+            aviso.textContent = "Aviso: los reportes resueltos se borran automáticamente 5 días después de resolverse. Aquí solo aparecen los que aún no han caducado.";
+            aviso.hidden = false;
+        } else if (filtroReportesActual === "desestimados") {
+            aviso.textContent = "Aviso: los reportes desestimados se borran automáticamente 5 días después de desestimarse. Aquí solo aparecen los que aún no han caducado.";
+            aviso.hidden = false;
+        } else {
+            aviso.hidden = true;
+            aviso.textContent = "";
+        }
+    }
+
     const visibles = reportesCache.filter(r => cumpleFiltroReporte(r, filtroReportesActual));
     if (visibles.length === 0) {
-        cont.appendChild(crearNodo("p", "admin-vacio", "No hay reportes en esta bandeja."));
+        const textoVacio = filtroReportesActual === "resueltos"
+            ? "No hay reportes resueltos pendientes de borrado."
+            : filtroReportesActual === "desestimados"
+                ? "No hay reportes desestimados pendientes de borrado."
+                : "No hay reportes en esta bandeja.";
+        cont.appendChild(crearNodo("p", "admin-vacio", textoVacio));
         return;
     }
     visibles.forEach(r => {
@@ -2589,6 +2794,9 @@ function pintarListaReportes() {
         const responsable = crearNodo("p", "reporte-item-responsable", r.responsable_nombre ? "Responsable: " + r.responsable_nombre : "Sin responsable asignado");
 
         item.append(top, titulo, desc, pie, responsable);
+        if (r.fecha_borrado) {
+            item.appendChild(crearNodo("p", "reporte-item-borrado", "Se borrará el " + formatearFechaHoraAdmin(r.fecha_borrado)));
+        }
         const seleccionar = () => seleccionarReporte(r.id);
         item.addEventListener("click", seleccionar);
         item.addEventListener("keydown", evento => {
@@ -2603,6 +2811,7 @@ function pintarListaReportes() {
 
 function cambiarFiltroReportes(filtro) {
     filtroReportesActual = filtro;
+    ocultarDetalleReporte();
     pintarListaReportes();
 }
 
@@ -2610,8 +2819,8 @@ function seleccionarReporte(id) {
     const reporte = reportesCache.find(r => r.id === id);
     if (!reporte) return;
     reporteSeleccionadoId = id;
-    pintarListaReportes();
     pintarDetalleReporte(reporte);
+    pintarListaReportes();
 }
 
 function datoReporte(etiqueta, valor) {
@@ -2621,8 +2830,10 @@ function datoReporte(etiqueta, valor) {
 }
 
 function pintarDetalleReporte(r) {
-    const cont = document.getElementById("reporte-detalle");
-    if (!cont) return;
+    const cont = document.getElementById("reporte-detalle-cuerpo");
+    const aside = document.getElementById("reporte-detalle");
+    const layout = document.getElementById("reportes-layout");
+    if (!cont || !aside) return;
     // Conserva lo que el usuario esté escribiendo si se repinta el mismo reporte
     const tarjetaPrevia = cont.querySelector(".reporte-detalle-card");
     const campoComentarioPrevio = document.getElementById("reporte-comentario");
@@ -2705,7 +2916,11 @@ function pintarDetalleReporte(r) {
     bloqueAcc.appendChild(crearNodo("h4", null, "Acciones"));
     const finalizado = String(r.estado || "").toUpperCase() === "RESUELTO" || String(r.estado || "").toUpperCase() === "DESESTIMADO";
     if (finalizado) {
-        bloqueAcc.appendChild(crearNodo("p", "reporte-nota", "Este reporte está cerrado (" + r.estado + "). Su historial se conserva solo para consulta."));
+        bloqueAcc.appendChild(crearNodo("p", "reporte-nota", "Este reporte está cerrado (" + r.estado + "). No admite más acciones."));
+        if (r.fecha_borrado) {
+            bloqueAcc.appendChild(crearNodo("p", "reporte-borrado-aviso",
+                "Se borrará automáticamente el " + formatearFechaHoraAdmin(r.fecha_borrado) + " (5 días después de cerrarse)."));
+        }
     } else {
         const botones = crearNodo("div", "reporte-botones");
         if (r.puede_asumir) {
@@ -2788,6 +3003,8 @@ function pintarDetalleReporte(r) {
     }
     tarjeta.appendChild(bloqueHist);
     cont.appendChild(tarjeta);
+    aside.hidden = false;
+    if (layout) layout.classList.add("reporte-abierto");
     if (String(borrador.id) === String(r.id)) {
         const comentario = document.getElementById("reporte-comentario");
         if (comentario && borrador.comentario) comentario.value = borrador.comentario;
@@ -2825,8 +3042,10 @@ async function accionReporte(id, accion, texto) {
             // Refresca contadores y bandeja con la caché ya actualizada, sin otra
             // petición asíncrona que pueda repintar encima mientras se escribe.
             pintarListaReportes();
+            if (accion === "resolver") cargarResueltosPorPersona();
         } else {
             await cargarReportes();
+            if (accion === "resolver") cargarResueltosPorPersona();
         }
     } catch (error) {
         if (error.status === 401 || error.status === 403 && !String(error.message || "").toLowerCase().includes("responsable")) {
@@ -2853,6 +3072,102 @@ function cuentaSesionInvalida(mensaje) {
 
 let ticketsStaffCache = [];
 
+const CAMPOS_FILTRO_TICKETS = [
+    "tickets-filtro-nombre",
+    "tickets-filtro-email",
+    "tickets-filtro-pelicula",
+    "tickets-filtro-sala",
+    "tickets-filtro-tipo",
+    "tickets-filtro-seleccion",
+    "tickets-filtro-fecha",
+    "tickets-filtro-cuenta"
+];
+
+function normalizarTextoTicket(valor) {
+    return String(valor || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim();
+}
+
+function leerFiltrosTickets() {
+    const valor = id => {
+        const campo = document.getElementById(id);
+        return campo ? String(campo.value || "").trim() : "";
+    };
+    return {
+        nombre: normalizarTextoTicket(valor("tickets-filtro-nombre")),
+        email: normalizarTextoTicket(valor("tickets-filtro-email")),
+        pelicula: valor("tickets-filtro-pelicula"),
+        sala: valor("tickets-filtro-sala"),
+        tipo: valor("tickets-filtro-tipo"),
+        seleccion: valor("tickets-filtro-seleccion"),
+        fecha: valor("tickets-filtro-fecha"),
+        cuenta: valor("tickets-filtro-cuenta")
+    };
+}
+
+function hayFiltrosTickets(f) {
+    return Boolean(f.nombre || f.email || f.pelicula || f.sala || f.tipo || f.seleccion || f.fecha || f.cuenta);
+}
+
+function cumpleFiltrosTicket(t, f) {
+    if (f.nombre && !normalizarTextoTicket(t.usuario).includes(f.nombre)) return false;
+    if (f.email && !normalizarTextoTicket(t.usuario_email).includes(f.email)) return false;
+    if (f.pelicula && String(t.pelicula || "") !== f.pelicula) return false;
+    if (f.sala && String(t.sala || "") !== f.sala) return false;
+    if (f.tipo && String(t.tipo_sala || "") !== f.tipo) return false;
+    if (f.seleccion && String(t.seleccion || "") !== f.seleccion) return false;
+    if (f.fecha && String(t.fecha_hora || "").slice(0, 10) !== f.fecha) return false;
+    if (f.cuenta === "con" && !String(t.usuario_email || "").trim()) return false;
+    if (f.cuenta === "invitado" && String(t.usuario_email || "").trim()) return false;
+    return true;
+}
+
+function actualizarOpcionesFiltroTickets() {
+    const poblar = (id, valores, etiquetaVacia) => {
+        const select = document.getElementById(id);
+        if (!select) return;
+        const anterior = select.value;
+        select.textContent = "";
+        const vacia = document.createElement("option");
+        vacia.value = "";
+        vacia.textContent = etiquetaVacia;
+        select.appendChild(vacia);
+        valores.forEach(valor => {
+            const opcion = document.createElement("option");
+            opcion.value = valor;
+            opcion.textContent = valor;
+            select.appendChild(opcion);
+        });
+        select.value = anterior && valores.includes(anterior) ? anterior : "";
+    };
+    const unicos = campo => [...new Set(
+        ticketsStaffCache.map(t => String(t[campo] || "").trim()).filter(Boolean)
+    )].sort((a, b) => a.localeCompare(b, "es"));
+    poblar("tickets-filtro-pelicula", unicos("pelicula"), "Todas las películas");
+    poblar("tickets-filtro-sala", unicos("sala"), "Todas las salas");
+    poblar("tickets-filtro-tipo", unicos("tipo_sala"), "Todos los tipos de sala");
+}
+
+function inicializarFiltrosTickets() {
+    CAMPOS_FILTRO_TICKETS.forEach(id => {
+        const campo = document.getElementById(id);
+        if (!campo) return;
+        campo.addEventListener("input", pintarTicketsStaff);
+        campo.addEventListener("change", pintarTicketsStaff);
+    });
+}
+
+function limpiarFiltrosTickets() {
+    CAMPOS_FILTRO_TICKETS.forEach(idCampo => {
+        const campo = document.getElementById(idCampo);
+        if (campo) campo.value = "";
+    });
+    pintarTicketsStaff();
+}
+
 async function cargarTicketsStaff() {
     const cont = document.getElementById("admin-tickets-lista");
     if (!cont || !getToken()) return;
@@ -2861,6 +3176,7 @@ async function cargarTicketsStaff() {
     try {
         const datos = await apiJson("/api/tickets", { auth: true });
         ticketsStaffCache = Array.isArray(datos) ? datos : [];
+        actualizarOpcionesFiltroTickets();
         pintarTicketsStaff();
     } catch (error) {
         if (error.status === 401) { cuentaSesionInvalida(error.message); return; }
@@ -2878,12 +3194,27 @@ function formatearPrecio(valor) {
 function pintarTicketsStaff() {
     const cont = document.getElementById("admin-tickets-lista");
     if (!cont) return;
+    const resultado = document.getElementById("tickets-filtro-resultado");
+    const filtros = leerFiltrosTickets();
+    const filtrando = hayFiltrosTickets(filtros);
+    const visibles = filtrando ? ticketsStaffCache.filter(t => cumpleFiltrosTicket(t, filtros)) : ticketsStaffCache;
+    if (resultado) {
+        resultado.textContent = ticketsStaffCache.length === 0
+            ? ""
+            : (filtrando
+                ? visibles.length + " de " + ticketsStaffCache.length + " tickets"
+                : ticketsStaffCache.length + " tickets");
+    }
     cont.textContent = "";
     if (ticketsStaffCache.length === 0) {
         cont.appendChild(crearNodo("p", "admin-vacio", "No hay tickets emitidos."));
         return;
     }
-    ticketsStaffCache.forEach(t => {
+    if (visibles.length === 0) {
+        cont.appendChild(crearNodo("p", "admin-vacio", "No hay tickets que coincidan con los filtros."));
+        return;
+    }
+    visibles.forEach(t => {
         const tarjeta = crearNodo("article", "admin-ticket");
 
         const img = document.createElement("img");
@@ -2973,7 +3304,7 @@ function pintarUsuariosAdmin() {
         nombreFila.append(crearNodo("h4", null, u.nombre || "Sin nombre"), chipRol(u.rol));
         info.appendChild(nombreFila);
         info.appendChild(crearNodo("p", "admin-usuario-email", u.email || "—"));
-        info.appendChild(crearNodo("p", "admin-usuario-meta", "Reseñas: " + (u.resenias != null ? u.resenias : 0) + " · Reportes: " + (u.reportes != null ? u.reportes : 0)));
+        info.appendChild(crearNodo("p", "admin-usuario-meta", "Reseñas: " + (u.resenias != null ? u.resenias : 0) + " · Reportes: " + (u.reportes != null ? u.reportes : 0) + " · Resueltos: " + (u.resueltos != null ? u.resueltos : 0)));
 
         const acciones = crearNodo("div", "admin-usuario-acciones");
         const esAdminObjetivo = String(u.rol || "").toUpperCase() === "ADMIN";
@@ -3056,6 +3387,7 @@ async function eliminarUsuarioAdmin(id, nombreUsuario) {
 
 const campoTextoResena = document.getElementById("resena-texto");
 if (campoTextoResena) campoTextoResena.addEventListener("input", actualizarContadorResena);
+inicializarFiltrosTickets();
 
 aplicarSesionUI();
 MostrarEventos();

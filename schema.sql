@@ -35,6 +35,7 @@ CREATE TABLE usuario (
   email varchar(100) NOT NULL,
   passwd varchar(100) NOT NULL,
   rol enum('ADMIN','SUPPORTER','CLIENTE') NOT NULL DEFAULT 'CLIENTE',
+  resueltos int NOT NULL DEFAULT 0,
   PRIMARY KEY (id),
   UNIQUE KEY email (email)
 );
@@ -363,18 +364,18 @@ INSERT INTO sesion (id, fecha_hora, pelicula_id, sala_id) VALUES
 (34, '2026-12-05 20:30:00', 4, 3),
 (35, '2026-12-05 21:00:00', 5, 8);
 
-INSERT INTO usuario (id, nombre, email, passwd, rol) VALUES
-(1,  'Admin',  'admin@cine.com',  'admin123', 'ADMIN'),
-(2,  'Lucía',  'lucia@mail.com',  '1234',     'CLIENTE'),
-(3,  'Carlos', 'carlos@mail.com', '1234',     'CLIENTE'),
-(4,  'Marta',  'marta@mail.com',  '1234',     'CLIENTE'),
-(5,  'Pablo',  'pablo@mail.com',  '1234',     'CLIENTE'),
-(6,  'Elena',  'elena@mail.com',  '1234',     'CLIENTE'),
-(7,  'Javier', 'javier@mail.com', '1234',     'CLIENTE'),
-(8,  'Sofía',  'sofia@mail.com',  '1234',     'CLIENTE'),
-(9,  'Diego',  'diego@mail.com',  '1234',     'CLIENTE'),
-(10, 'Laura',  'laura@mail.com',  '1234',     'CLIENTE'),
-(11, 'Soporte','soporte@cine.com','soporte123','SUPPORTER');
+INSERT INTO usuario (id, nombre, email, passwd, rol, resueltos) VALUES
+(1,  'Admin',  'admin@cine.com',  'admin123', 'ADMIN', 1),
+(2,  'Lucía',  'lucia@mail.com',  '1234',     'CLIENTE', 0),
+(3,  'Carlos', 'carlos@mail.com', '1234',     'CLIENTE', 0),
+(4,  'Marta',  'marta@mail.com',  '1234',     'CLIENTE', 0),
+(5,  'Pablo',  'pablo@mail.com',  '1234',     'CLIENTE', 0),
+(6,  'Elena',  'elena@mail.com',  '1234',     'CLIENTE', 0),
+(7,  'Javier', 'javier@mail.com', '1234',     'CLIENTE', 0),
+(8,  'Sofía',  'sofia@mail.com',  '1234',     'CLIENTE', 0),
+(9,  'Diego',  'diego@mail.com',  '1234',     'CLIENTE', 0),
+(10, 'Laura',  'laura@mail.com',  '1234',     'CLIENTE', 0),
+(11, 'Soporte','soporte@cine.com','soporte123','SUPPORTER', 0);
 
 -- Tickets: sesiones 3 (Sala 3, IMAX), 4 (Sala 4, VIP) y 8 (Sala 7, 35mm)
 -- ocupadas justo a la mitad: 84 de 168 butacas cada una (252 tickets en total).

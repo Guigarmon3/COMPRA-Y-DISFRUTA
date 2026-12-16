@@ -45,9 +45,10 @@ public class ConsultaRepository {
     }
 
     public void CrearUsuario(Usuario usuario) {
+        ROL rol = usuario.rol == null ? ROL.CLIENTE : usuario.rol;
         comando.update(
-                "insert into usuario(nombre,email,passwd,rol) values (?,?,?,'CLIENTE')",
-                usuario.nombre, usuario.email, usuario.passwd
+                "insert into usuario(nombre,email,passwd,rol) values (?,?,?,?)",
+                usuario.nombre, usuario.email, usuario.passwd, rol.name()
         );
     }
 

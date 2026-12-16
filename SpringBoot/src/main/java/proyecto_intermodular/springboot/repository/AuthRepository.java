@@ -82,7 +82,7 @@ public class AuthRepository {
 
     public List<Map<String, Object>> listarUsuarios() {
         return db.queryForList("""
-                SELECT u.id, u.nombre, u.email, u.rol,
+                SELECT u.id, u.nombre, u.email, u.rol, u.resueltos,
                        (SELECT COUNT(*) FROM resenia r WHERE r.usuario_id = u.id) AS resenias,
                        (SELECT COUNT(*) FROM reporte rep WHERE rep.usuario_id = u.id) AS reportes
                 FROM usuario u

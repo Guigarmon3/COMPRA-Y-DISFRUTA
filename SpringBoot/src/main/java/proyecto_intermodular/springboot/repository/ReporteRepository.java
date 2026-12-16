@@ -60,7 +60,10 @@ public class ReporteRepository {
                        r.tipo, r.asunto, r.descripcion, r.estado,
                        r.responsable_id, resp.nombre AS responsable_nombre,
                        DATE_FORMAT(r.fecha_creacion, '%Y-%m-%dT%H:%i:%s') AS fecha_creacion,
-                       DATE_FORMAT(r.fecha_actualizacion, '%Y-%m-%dT%H:%i:%s') AS fecha_actualizacion
+                       DATE_FORMAT(r.fecha_actualizacion, '%Y-%m-%dT%H:%i:%s') AS fecha_actualizacion,
+                       CASE WHEN r.estado IN ('RESUELTO', 'DESESTIMADO')
+                            THEN DATE_FORMAT(DATE_ADD(r.fecha_actualizacion, INTERVAL 5 DAY), '%Y-%m-%dT%H:%i:%s')
+                            ELSE NULL END AS fecha_borrado
                 FROM reporte r
                 LEFT JOIN usuario u ON u.id = r.usuario_id
                 LEFT JOIN usuario resp ON resp.id = r.responsable_id
@@ -78,7 +81,10 @@ public class ReporteRepository {
                        r.tipo, r.asunto, r.descripcion, r.estado,
                        r.responsable_id, resp.nombre AS responsable_nombre,
                        DATE_FORMAT(r.fecha_creacion, '%Y-%m-%dT%H:%i:%s') AS fecha_creacion,
-                       DATE_FORMAT(r.fecha_actualizacion, '%Y-%m-%dT%H:%i:%s') AS fecha_actualizacion
+                       DATE_FORMAT(r.fecha_actualizacion, '%Y-%m-%dT%H:%i:%s') AS fecha_actualizacion,
+                       CASE WHEN r.estado IN ('RESUELTO', 'DESESTIMADO')
+                            THEN DATE_FORMAT(DATE_ADD(r.fecha_actualizacion, INTERVAL 5 DAY), '%Y-%m-%dT%H:%i:%s')
+                            ELSE NULL END AS fecha_borrado
                 FROM reporte r
                 LEFT JOIN usuario u ON u.id = r.usuario_id
                 LEFT JOIN usuario resp ON resp.id = r.responsable_id
@@ -150,5 +156,23 @@ public class ReporteRepository {
 
     public int tocar(int reporteId) {
         return db.update("UPDATE reporte SET fecha_actualizacion = CURRENT_TIMESTAMP WHERE id = ?", reporteId);
+    }
+
+    /**
+     * Borra los reportes cerrados (RESUELTO / DESESTIMADO) que llevan más de
+     * los días indicados sin cambios. El historial y las sugerencias se
+     * eliminan en cascada por las claves foráneas.
+     */
+    public int purgarCerrados(int dias) {
+        return db.update("""
+                DELETE FROM reporte
+                WHERE estado IN ('RESUELTO', 'DESESTIMADO')
+                  AND fecha_actualizacion < DATE_SUB(NOW(), INTERVAL ? DAY)
+                """, dias);
+    }
+
+    /** Suma uno al contador de reportes resueltos del miembro del staff. */
+    public void incrementarResueltos(int usuarioId) {
+        db.update("UPDATE usuario SET resueltos = resueltos + 1 WHERE id = ?", usuarioId);
     }
 }

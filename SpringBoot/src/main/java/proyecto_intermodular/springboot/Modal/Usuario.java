@@ -4,6 +4,7 @@ public class Usuario {
     public String nombre;
     public String email;
     public String passwd;
+    public ROL rol;
 
     public Usuario() {
     }
@@ -36,5 +37,13 @@ public class Usuario {
 
     public void setPasswd(String passwd) {
         this.passwd = passwd;
+    }
+
+    public ROL getRol() {
+        return rol;
+    }
+
+    public void setRol(ROL rol) {
+        this.rol = rol;
     }
 }

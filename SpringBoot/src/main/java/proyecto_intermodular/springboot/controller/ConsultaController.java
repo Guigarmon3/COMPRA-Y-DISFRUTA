@@ -4,6 +4,7 @@ import org.springframework.web.bind.annotation.*;
 import proyecto_intermodular.springboot.Modal.ROL;
 import proyecto_intermodular.springboot.Modal.Usuario;
 import proyecto_intermodular.springboot.Modal.UsuarioSesion;
+import proyecto_intermodular.springboot.error.ApiException;
 import proyecto_intermodular.springboot.service.AuthService;
 import proyecto_intermodular.springboot.service.ConsultaService;
 
@@ -36,10 +37,14 @@ public class ConsultaController {
     }
 
     @PostMapping("/api/crearUsuario")
-    public ResponseEntity<?> crearUsuario(@RequestBody Usuario usuario) {
+    public ResponseEntity<?> crearUsuario(
+            @RequestBody Usuario usuario,
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
         try {
-            cs.CrearUsuario(usuario);
+            cs.CrearUsuario(authHeader, usuario);
             return ResponseEntity.ok(Map.of("ok", true));
+        } catch (ApiException e) {
+            throw e;
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest()
                     .body(Map.of("ok", false, "mensaje", e.getMessage()));

@@ -232,12 +232,6 @@ a {
 .logo-container img {
     width: auto;
     height: clamp(46px, 4.9vw, 60px);
-    filter: drop-shadow(0 0 9px rgba(125, 131, 141, 0.55));
-    transition: filter var(--trans);
-}
-
-.logo-container:hover img {
-    filter: drop-shadow(0 0 14px #a8b3c2);
 }
 
 /* Navegación */
@@ -425,10 +419,16 @@ a {
 }
 
 #contacto {
+    padding-top: clamp(28px, 3.4vw, 44px);
+    padding-bottom: clamp(28px, 3.4vw, 44px);
     background-color: var(--superficie-3);
     background-image:
         radial-gradient(760px 360px at 10% 0%, rgba(249, 115, 22, 0.09), transparent 62%),
         radial-gradient(620px 320px at 100% 100%, rgba(30, 64, 175, 0.2), transparent 65%);
+}
+
+#contacto .seccion-cabecera {
+    margin-bottom: clamp(14px, 1.6vw, 20px);
 }
 
 #sesiones {
@@ -910,24 +910,49 @@ a {
 }
 
 .sala-card {
+    --sala-color: var(--naranja);
+    --sala-rgb: 249, 115, 22;
+    position: relative;
+    isolation: isolate;
     display: flex;
     flex-direction: column;
     gap: 14px;
     min-width: 0;
     padding: 20px 22px 22px;
     background-color: var(--superficie);
-    border: 1px solid var(--borde);
+    background-image:
+        radial-gradient(240px 170px at 100% 0%, rgba(var(--sala-rgb), 0.24), transparent 72%),
+        linear-gradient(155deg, rgba(var(--sala-rgb), 0.15) 0%, rgba(var(--sala-rgb), 0.04) 44%, transparent 72%);
+    border: 1px solid rgba(var(--sala-rgb), 0.4);
+    border-top: 3px solid var(--sala-color);
     border-radius: var(--r-tarjeta);
     box-shadow: 0 16px 30px -26px #000;
     transition: transform var(--trans), border-color var(--trans),
                 box-shadow var(--trans-lenta);
 }
 
+.sala-card[data-acento="0"] { --sala-color: #f97316; --sala-rgb: 249, 115, 22; }
+.sala-card[data-acento="1"] { --sala-color: #fbbf24; --sala-rgb: 251, 191, 36; }
+.sala-card[data-acento="2"] { --sala-color: #2dd4bf; --sala-rgb: 45, 212, 191; }
+.sala-card[data-acento="3"] { --sala-color: #60a5fa; --sala-rgb: 96, 165, 250; }
+.sala-card[data-acento="4"] { --sala-color: #a78bfa; --sala-rgb: 167, 139, 250; }
+.sala-card[data-acento="5"] { --sala-color: #fb7185; --sala-rgb: 251, 113, 133; }
+
+.sala-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: repeating-linear-gradient(135deg, rgba(var(--sala-rgb), 0.06) 0 2px, transparent 2px 12px);
+    mask-image: linear-gradient(180deg, #000, transparent 55%);
+    pointer-events: none;
+}
+
 .sala-card:hover {
     transform: translateY(-3px);
-    border-color: var(--naranja);
+    border-color: var(--sala-color);
     box-shadow: 0 22px 36px -24px rgba(2, 6, 23, 0.9),
-                0 0 0 1px rgba(249, 115, 22, 0.18);
+                0 0 26px -6px rgba(var(--sala-rgb), 0.5);
 }
 
 .sala-card-cabecera {
@@ -946,6 +971,9 @@ a {
 }
 
 .sala-nombre {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
     color: var(--blanco);
     font-size: 19px;
     font-weight: 700;
@@ -953,12 +981,22 @@ a {
     letter-spacing: -0.01em;
 }
 
+.sala-nombre::before {
+    content: "";
+    flex: none;
+    width: 10px;
+    height: 10px;
+    background-color: var(--sala-color);
+    border-radius: 50%;
+    box-shadow: 0 0 10px rgba(var(--sala-rgb), 0.85);
+}
+
 .sala-cantidad {
     padding: 2px 9px;
-    background-color: rgba(251, 191, 36, 0.12);
-    border: 1px solid rgba(251, 191, 36, 0.3);
+    background-color: rgba(var(--sala-rgb), 0.14);
+    border: 1px solid rgba(var(--sala-rgb), 0.4);
     border-radius: var(--r-full);
-    color: var(--amarillo);
+    color: var(--sala-color);
     font-size: 10.5px;
     font-weight: 600;
     letter-spacing: 0.04em;
@@ -1025,14 +1063,14 @@ a {
 .sala-tarifa {
     min-width: 0;
     padding: 10px 12px;
-    background-color: var(--azul-noche);
-    border: 1px solid var(--borde);
+    background-color: rgba(15, 23, 42, 0.78);
+    border: 1px solid rgba(var(--sala-rgb), 0.26);
     border-radius: 10px;
 }
 
 .sala-tarifa-etiqueta {
     display: block;
-    color: var(--texto-apagado);
+    color: var(--texto-tenue);
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 0.08em;
@@ -1042,7 +1080,7 @@ a {
 .sala-precio {
     display: block;
     margin-top: 3px;
-    color: var(--blanco);
+    color: var(--sala-color);
     font-size: 18px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
@@ -1379,7 +1417,7 @@ a {
 
 .info-contenido {
     width: 100%;
-    max-width: 900px;
+    max-width: var(--ancho);
     margin: 0 auto;
 }
 
@@ -1439,12 +1477,13 @@ a {
 .form-contacto {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
+    gap: 9px 12px;
     align-content: start;
 }
 
 .form-contacto > h3,
 .form-contacto > .info-nota,
+.form-contacto > .contacto-prefill,
 .form-contacto > .campo-ancho,
 .form-contacto > .mensaje,
 .form-contacto > .btn-contacto-enviar {
@@ -1456,21 +1495,34 @@ a {
 }
 
 .form-contacto > .info-nota {
-    margin-top: -4px;
+    margin-top: -3px;
+    font-size: 11.5px;
+    line-height: 1.4;
+}
+
+.contacto-prefill {
+    margin: 0;
+    padding: 7px 10px;
+    background-color: rgba(45, 212, 191, 0.12);
+    border: 1px solid rgba(45, 212, 191, 0.32);
+    border-radius: var(--r-sm);
+    color: #99f6e4;
+    font-size: 11.5px;
+    line-height: 1.4;
 }
 
 .campo-contacto {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 4px;
     min-width: 0;
 }
 
 .form-contacto label {
     color: var(--texto-apagado);
-    font-size: 10.5px;
+    font-size: 10px;
     font-weight: 700;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
 }
 
@@ -1478,12 +1530,12 @@ a {
 .form-contacto select,
 .form-contacto textarea {
     width: 100%;
-    padding: 11px 12px;
+    padding: 7px 10px;
     background-color: var(--azul-noche);
     border: 1px solid var(--borde-suave);
     border-radius: var(--r-sm);
     color: var(--blanco);
-    font-size: 13.5px;
+    font-size: 13px;
     transition: border-color var(--trans), box-shadow var(--trans);
 }
 
@@ -1495,10 +1547,10 @@ a {
 .form-contacto select {
     appearance: none;
     cursor: pointer;
-    padding-right: 36px;
+    padding-right: 32px;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23fbbf24' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
-    background-position: right 12px center;
+    background-position: right 10px center;
 }
 
 .form-contacto select option {
@@ -1521,8 +1573,8 @@ a {
 }
 
 .form-contacto textarea {
-    min-height: 132px;
-    line-height: 1.55;
+    min-height: 68px;
+    line-height: 1.45;
     resize: vertical;
 }
 
@@ -1531,29 +1583,29 @@ a {
     align-items: flex-start;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 4px 16px;
+    gap: 2px 12px;
 }
 
 .contacto-ayuda {
     flex: 1 1 240px;
     color: var(--texto-tenue);
-    font-size: 12px;
-    line-height: 1.5;
+    font-size: 11px;
+    line-height: 1.4;
 }
 
 .contacto-contador {
     margin-left: auto;
     color: var(--texto-apagado);
-    font-size: 11.5px;
+    font-size: 11px;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
 
 .btn-contacto-enviar {
     width: 100%;
-    min-height: 44px;
-    margin-top: 4px;
-    font-size: 14px;
+    min-height: 36px;
+    margin-top: 0;
+    font-size: 13.5px;
 }
 
 .btn-contacto-enviar:disabled {
@@ -1565,8 +1617,8 @@ a {
 
 .contacto-contenido {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
-    gap: clamp(18px, 2.4vw, 28px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 320px);
+    gap: clamp(16px, 2vw, 24px);
     align-items: start;
     width: 100%;
     max-width: var(--ancho-lectura);
@@ -1574,7 +1626,7 @@ a {
 }
 
 .contacto-form {
-    padding: clamp(20px, 2.6vw, 28px);
+    padding: clamp(16px, 1.8vw, 22px);
 }
 
 .contacto-aside {
@@ -1828,20 +1880,6 @@ a {
     font-weight: 600;
 }
 
-.info-faq .faq-tutorial summary::before {
-    content: "▶";
-    display: inline-block;
-    margin-right: 8px;
-    color: var(--naranja);
-    font-size: 10px;
-    vertical-align: 2px;
-    transition: transform var(--trans);
-}
-
-.info-faq .faq-tutorial[open] summary::before {
-    transform: rotate(90deg);
-}
-
 /* ---------- Pie ---------- */
 
 .footer-bottom {
@@ -1869,7 +1907,6 @@ a {
 .footer-logo {
     width: auto;
     height: 38px;
-    filter: drop-shadow(0 0 8px #7d838d);
 }
 
 .footer-titulo {
@@ -2104,7 +2141,6 @@ body.modal-abierto {
     width: auto;
     height: 92px;
     margin: 0 auto 16px;
-    filter: drop-shadow(0 0 12px #7d838d);
 }
 
 #modal-titulo {

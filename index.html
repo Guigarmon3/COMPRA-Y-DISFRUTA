@@ -10,8 +10,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=ui-13">
-    <link rel="stylesheet" href="Testing/testis.css?v=ui-13">
+    <link rel="stylesheet" href="styles.css?v=ui-14">
+    <link rel="stylesheet" href="Testing/testis.css?v=ui-14">
 
     <!-- Libreria de NOTIFICACIONES -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/simple-notify/dist/simple-notify.css" />
@@ -208,6 +208,7 @@
                 <form class="info-bloque info-contacto form-contacto contacto-form" id="form-contacto" onsubmit="enviarContacto(); return false;">
                     <h3>Formulario de contacto</h3>
                     <p class="info-nota">Los campos marcados con * son obligatorios. Cuanto más nos cuentes, mejor podremos ayudarte.</p>
+                    <p class="contacto-prefill" id="contacto-prefill" role="status" hidden></p>
 
                     <div class="campo-contacto">
                         <label for="contacto-nombre">Nombre *</label>
@@ -237,7 +238,7 @@
 
                     <div class="campo-contacto campo-ancho">
                         <label for="contacto-mensaje">Mensaje *</label>
-                        <textarea id="contacto-mensaje" rows="6" maxlength="2000" placeholder="Cuéntanos qué necesitas con detalle..." required></textarea>
+                        <textarea id="contacto-mensaje" rows="3" maxlength="2000" placeholder="Cuéntanos qué necesitas con detalle..." required></textarea>
                         <div class="contacto-meta">
                             <span class="contacto-ayuda" id="contacto-ayuda">Selecciona el tipo de contacto para ver qué información nos ayuda más.</span>
                             <span class="contacto-contador" id="contacto-contador">0 / 2000</span>
@@ -338,13 +339,13 @@
             </div>
 
             <!-- Formulario de login -->
-            <form id="form-login" class="form-auth" onsubmit="iniciarSesion(); return false;">
+            <form id="form-login" class="form-auth" method="post" onsubmit="iniciarSesion(); return false;">
                 <label for="login-email">Email</label>
-                <input type="email" id="login-email" placeholder="tucorreo@ejemplo.com" autocomplete="email" required>
+                <input type="email" id="login-email" name="username" placeholder="tucorreo@ejemplo.com" autocomplete="username" required>
 
                 <label for="login-passwd">Contraseña</label>
                 <div class="campo-passwd">
-                    <input type="password" id="login-passwd" autocomplete="current-password" required>
+                    <input type="password" id="login-passwd" name="password" autocomplete="current-password" required>
                     <button type="button" class="btn-ver" onclick="verPassword('login-passwd', this)">Ver</button>
                 </div>
 
@@ -353,16 +354,16 @@
             </form>
 
             <!-- Formulario de registro -->
-            <form id="form-registro" class="form-auth" onsubmit="crearUsuario(); return false;" hidden>
+            <form id="form-registro" class="form-auth" method="post" onsubmit="crearUsuario(); return false;" hidden>
                 <label for="reg-nombre">Nombre</label>
-                <input type="text" id="reg-nombre" maxlength="100" autocomplete="name" required>
+                <input type="text" id="reg-nombre" name="nombre" maxlength="100" autocomplete="name" required>
 
                 <label for="reg-email">Email</label>
-                <input type="email" id="reg-email" placeholder="tucorreo@ejemplo.com" autocomplete="email" required>
+                <input type="email" id="reg-email" name="email" placeholder="tucorreo@ejemplo.com" autocomplete="email" required>
 
                 <label for="reg-passwd">Contraseña</label>
                 <div class="campo-passwd">
-                    <input type="password" id="reg-passwd" placeholder="Mínimo 6 caracteres" autocomplete="new-password" required>
+                    <input type="password" id="reg-passwd" name="password" placeholder="Mínimo 6 caracteres" autocomplete="new-password" required>
                     <button type="button" class="btn-ver" onclick="verPassword('reg-passwd', this)">Ver</button>
                 </div>
 
@@ -384,6 +385,7 @@
                 <button type="button" class="admin-tab" data-tab="tickets" role="tab" onclick="cambiarTabAdmin('tickets')">Tickets</button>
                 <button type="button" class="admin-tab" data-tab="usuarios" role="tab" onclick="cambiarTabAdmin('usuarios')">Usuarios</button>
                 <button type="button" class="admin-tab" data-tab="catalogo" id="admin-tab-catalogo" role="tab" onclick="cambiarTabAdmin('catalogo')">Catálogo</button>
+                <button type="button" class="admin-tab" data-tab="debug" id="admin-tab-debug" data-solo-admin role="tab" onclick="cambiarTabAdmin('debug')">Debug</button>
             </div>
 
             <section class="admin-panel" id="admin-panel-reportes" role="tabpanel">
@@ -394,7 +396,7 @@
                     </div>
                     <button type="button" class="btn-admin-secundario" onclick="cargarReportes()">Actualizar</button>
                 </div>
-                <div class="reportes-layout">
+                <div class="reportes-layout" id="reportes-layout">
                     <div class="reportes-lado">
                         <div class="reportes-filtros" role="tablist" aria-label="Filtrar reportes">
                             <button type="button" class="filtro-reporte" data-filtro="pendientes" onclick="cambiarFiltroReportes('pendientes')">Pendientes <span class="filtro-cuenta" data-cuenta="pendientes">0</span></button>
@@ -403,11 +405,20 @@
                             <button type="button" class="filtro-reporte" data-filtro="resueltos" onclick="cambiarFiltroReportes('resueltos')">Resueltos <span class="filtro-cuenta" data-cuenta="resueltos">0</span></button>
                             <button type="button" class="filtro-reporte" data-filtro="desestimados" onclick="cambiarFiltroReportes('desestimados')">Desestimados <span class="filtro-cuenta" data-cuenta="desestimados">0</span></button>
                         </div>
+                        <p class="reportes-aviso" id="reportes-aviso" role="status" hidden></p>
                         <div id="reportes-lista" class="reportes-lista"></div>
+                        <div class="reportes-resueltos" id="reportes-resueltos">
+                            <p class="reportes-resueltos-titulo">Resueltos por persona</p>
+                            <div id="reportes-resueltos-por-persona" class="reportes-resueltos-lista"></div>
+                        </div>
                     </div>
-                    <div id="reporte-detalle" class="reporte-detalle">
-                        <p class="admin-vacio">Selecciona un reporte de la lista para ver su detalle y las acciones disponibles.</p>
-                    </div>
+                    <aside id="reporte-detalle" class="reporte-detalle" aria-label="Vista previa del reporte" hidden>
+                        <div class="reporte-detalle-barra">
+                            <span class="reporte-detalle-etiqueta">Vista previa</span>
+                            <button type="button" class="btn-admin-secundario" id="btn-cerrar-detalle-reporte" onclick="cerrarDetalleReporte()">Cerrar vista previa</button>
+                        </div>
+                        <div id="reporte-detalle-cuerpo"></div>
+                    </aside>
                 </div>
             </section>
 
@@ -418,6 +429,32 @@
                         <p class="admin-panel-intro">Consulta todas las entradas emitidas y procesa devoluciones: la butaca queda libre y el ticket se elimina.</p>
                     </div>
                     <button type="button" class="btn-admin-secundario" onclick="cargarTicketsStaff()">Actualizar</button>
+                </div>
+                <div class="tickets-filtros" id="tickets-filtros">
+                    <input type="search" id="tickets-filtro-nombre" class="tickets-filtro" placeholder="Nombre del cliente" aria-label="Filtrar por nombre de cliente">
+                    <input type="search" id="tickets-filtro-email" class="tickets-filtro" placeholder="Correo electrónico" aria-label="Filtrar por correo electrónico">
+                    <select id="tickets-filtro-pelicula" class="tickets-filtro" aria-label="Filtrar por película">
+                        <option value="">Todas las películas</option>
+                    </select>
+                    <select id="tickets-filtro-sala" class="tickets-filtro" aria-label="Filtrar por sala">
+                        <option value="">Todas las salas</option>
+                    </select>
+                    <select id="tickets-filtro-tipo" class="tickets-filtro" aria-label="Filtrar por tipo de sala">
+                        <option value="">Todos los tipos de sala</option>
+                    </select>
+                    <select id="tickets-filtro-seleccion" class="tickets-filtro" aria-label="Filtrar por tipo de butaca">
+                        <option value="">Butaca: todas</option>
+                        <option value="Aleatoria">Aleatoria</option>
+                        <option value="Elegida">Elegida</option>
+                    </select>
+                    <input type="date" id="tickets-filtro-fecha" class="tickets-filtro" aria-label="Filtrar por fecha de sesión">
+                    <select id="tickets-filtro-cuenta" class="tickets-filtro" aria-label="Filtrar por cuenta">
+                        <option value="">Todas las cuentas</option>
+                        <option value="con">Con cuenta</option>
+                        <option value="invitado">Sin cuenta (invitado)</option>
+                    </select>
+                    <button type="button" class="btn-admin-secundario" id="btn-limpiar-filtros-tickets" onclick="limpiarFiltrosTickets()">Limpiar filtros</button>
+                    <span class="tickets-filtro-resultado" id="tickets-filtro-resultado" role="status" aria-live="polite"></span>
                 </div>
                 <div id="admin-tickets-lista" class="admin-tickets-lista"></div>
             </section>
@@ -438,6 +475,11 @@
                             <input type="text" id="admin-register-nombre" placeholder="Nombre" required>
                             <input type="email" id="admin-register-email" placeholder="Email" required>
                             <input type="text" id="admin-register-passwd" placeholder="Contraseña" required>
+                            <select id="admin-register-rol" aria-label="Rol del nuevo usuario">
+                                <option value="CLIENTE" selected>Cliente</option>
+                                <option value="SUPPORTER">Supporter (Work Panel)</option>
+                                <option value="ADMIN">Administrador (Admin Panel)</option>
+                            </select>
                             <button type="button" onclick="crearUsuarioTest()">Crear usuario</button>
                         </div>
                     </div>
@@ -479,7 +521,17 @@
                         <button type="button" onclick="CrearSesionPanel()">Crear</button>
                     </div>
                 </div>
-                <details class="menu-admin admin-testing" id="admin-testing">
+            </section>
+
+            <section class="admin-panel" id="admin-panel-debug" role="tabpanel" hidden>
+                <div class="reportes-cabecera">
+                    <div>
+                        <h3>Debug y testing</h3>
+                        <p class="admin-panel-intro">Pruebas rápidas del catálogo, las sesiones, las butacas, los tickets y la API. Los resultados se muestran en notificaciones y en la consola del navegador.</p>
+                    </div>
+                    <button type="button" class="btn-admin-secundario" onclick="cargarSelectsDebug()">Recargar listas</button>
+                </div>
+                <details class="menu-admin admin-testing" id="admin-testing" open>
                     <summary>Botones Testing</summary>
                     <div class="menu-admin-grid">
                         <div class="menu-admin-card">
@@ -490,6 +542,10 @@
                         <div class="menu-admin-card">
                             <h3>Mostrar Eventos</h3>
                             <button type="button" onclick="MostrarEventosTest()">Ejecutar</button>
+                        </div>
+                        <div class="menu-admin-card">
+                            <h3>Mostrar Salas</h3>
+                            <button type="button" onclick="MostrarSalasTest()">Ejecutar</button>
                         </div>
                         <div class="menu-admin-card">
                             <h3>Obtener Nombre</h3>
@@ -506,6 +562,51 @@
                             <input type="email" id="admin-verificar-email" placeholder="Email" required>
                             <input type="text" id="admin-verificar-nombre" placeholder="Nombre" required>
                             <button type="button" onclick="verificarUsuarioTest()">Ejecutar</button>
+                        </div>
+                        <div class="menu-admin-card">
+                            <h3>Contar categorías</h3>
+                            <button type="button" onclick="contarCategoriasTest()">Ejecutar</button>
+                        </div>
+                        <div class="menu-admin-card">
+                            <h3>Duraciones de películas</h3>
+                            <button type="button" onclick="mostrarDuracionesTest()">Ejecutar</button>
+                        </div>
+                        <div class="menu-admin-card">
+                            <h3>Contar tickets</h3>
+                            <button type="button" onclick="contarTicketsTest()">Ejecutar</button>
+                        </div>
+                        <div class="menu-admin-card">
+                            <h3>Butacas libres y ocupadas</h3>
+                            <select id="debug-sesion" aria-label="Sesión para contar butacas"></select>
+                            <button type="button" onclick="contarButacasTest()">Ejecutar</button>
+                        </div>
+                        <div class="menu-admin-card">
+                            <h3>Comprobar solape de sesión</h3>
+                            <select id="debug-pelicula" aria-label="Película para la comprobación"></select>
+                            <select id="debug-sala" aria-label="Sala para la comprobación"></select>
+                            <input type="date" id="debug-fecha" aria-label="Fecha de la sesión">
+                            <input type="time" id="debug-hora" aria-label="Hora de la sesión">
+                            <button type="button" onclick="comprobarSolapeTest()">Ejecutar</button>
+                        </div>
+                        <div class="menu-admin-card">
+                            <h3>Probar /api/me</h3>
+                            <button type="button" onclick="probarMeTest()">Ejecutar</button>
+                        </div>
+                        <div class="menu-admin-card">
+                            <h3>Probar 401 (login incorrecto)</h3>
+                            <button type="button" onclick="probarLoginIncorrectoTest()">Ejecutar</button>
+                        </div>
+                        <div class="menu-admin-card">
+                            <h3>Probar 401 (sin token)</h3>
+                            <button type="button" onclick="probarSinTokenTest()">Ejecutar</button>
+                        </div>
+                        <div class="menu-admin-card">
+                            <h3>Probar 404</h3>
+                            <button type="button" onclick="probar404Test()">Ejecutar</button>
+                        </div>
+                        <div class="menu-admin-card">
+                            <h3>Salud del backend</h3>
+                            <button type="button" onclick="probarSaludTest()">Ejecutar</button>
                         </div>
                     </div>
                 </details>
@@ -600,8 +701,8 @@
         </div>
     </div>
 
-    <script defer src="script.js?v=ui-13"></script>
-    <script defer src="Testing/tests.js?v=ui-13"></script>
-    <script defer src="Librerias/notify.js?v=ui-13"></script>
+    <script defer src="script.js?v=ui-14"></script>
+    <script defer src="Testing/tests.js?v=ui-14"></script>
+    <script defer src="Librerias/notify.js?v=ui-14"></script>
 </body>
 </html>
