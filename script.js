@@ -146,6 +146,25 @@ if (ventanasModales.length > 0) {
     actualizarVentanasAbiertas();
 }
 
+// Subraya en el menú la sección que el usuario está viendo.
+// IntersectionObserver no cuesta nada en el hilo principal: no escucha el scroll.
+const enlacesNav = document.querySelectorAll(".nav-link");
+const seccionesNav = document.querySelectorAll("main section[id]");
+
+if (enlacesNav.length > 0 && seccionesNav.length > 0 && "IntersectionObserver" in window) {
+    const observadorSecciones = new IntersectionObserver(entradas => {
+        entradas.forEach(entrada => {
+            if (!entrada.isIntersecting) return;
+            const destino = "#" + entrada.target.id;
+            enlacesNav.forEach(enlace => {
+                enlace.classList.toggle("activo", enlace.getAttribute("href") === destino);
+            });
+        });
+    }, { rootMargin: "-45% 0px -50% 0px", threshold: 0 });
+
+    seccionesNav.forEach(seccion => observadorSecciones.observe(seccion));
+}
+
 // Mostrar todos los eventos
 MostrarEventos();
 
@@ -265,14 +284,10 @@ async function cerrarCarrito() {
 function minimizarCarrito() {
     const carrito = document.querySelector(".carrito");
     const boton = document.getElementById("btn-minimizar");
-    carrito.classList.toggle("minimizado");
-    if (carrito.classList.contains("minimizado")) {
-        boton.innerHTML = "&#9660;";
-        boton.setAttribute("aria-label", "Restaurar");
-    } else {
-        boton.innerHTML = "&minus;";
-        boton.setAttribute("aria-label", "Minimizar");
-    }
+    const minimizado = carrito.classList.toggle("minimizado");
+    boton.setAttribute("aria-expanded", String(!minimizado));
+    boton.setAttribute("aria-label", minimizado ? "Restaurar carrito" : "Minimizar carrito");
+    boton.title = minimizado ? "Restaurar" : "Minimizar";
 }
 
 function abrirCarrito() {
@@ -284,7 +299,7 @@ function abrirCarrito() {
 // Deja el contenido exactamente como estaba al cargar la página
 function restaurarPosicionPrincipal() {
     document.body.classList.remove("carrito-abierto");
-    ["eventos", "salas", "informacion"].forEach(id => {
+    ["eventos", "salas", "informacion", "contacto"].forEach(id => {
         const seccion = document.getElementById(id);
         if (seccion) seccion.style.paddingRight = "";
     });
@@ -361,16 +376,32 @@ async function MostrarEventos() {
         pelicula.append(portada);
 
         const nombre = document.createElement("p");
+        nombre.className = "cartel-titulo";
         nombre.textContent = element.nombre;
 
         const duracion = formatearDuracion(element.duracion_min);
         const duracionTexto = document.createElement("span");
         duracionTexto.className = "cartel-duracion";
         duracionTexto.textContent = duracion;
-        nombre.append(duracionTexto);
-        pelicula.append(nombre);
 
         const cat = categorias[indice];
+
+        const meta = document.createElement("div");
+        meta.className = "cartel-meta";
+
+        if (cat) {
+            const etiquetaCat = document.createElement("span");
+            etiquetaCat.className = "cartel-categoria";
+            etiquetaCat.textContent = cat;
+            meta.append(etiquetaCat);
+        }
+        meta.append(duracionTexto);
+
+        const info = document.createElement("div");
+        info.className = "cartel-info";
+        info.append(nombre, meta);
+
+        pelicula.append(info);
 
         pelicula.setAttribute("data-imagen", element.imagen);
         pelicula.setAttribute("data-nombre", element.nombre);
@@ -378,7 +409,18 @@ async function MostrarEventos() {
         pelicula.setAttribute("data-duracion", duracion);
         pelicula.setAttribute("data-resumen", element.resumen);
 
+        // También se puede abrir con el teclado
+        pelicula.setAttribute("role", "button");
+        pelicula.setAttribute("tabindex", "0");
+        pelicula.setAttribute("aria-label", element.nombre + ", ver detalles y comprar entradas");
+
         pelicula.addEventListener("click", () => abrirEvento(pelicula));
+        pelicula.addEventListener("keydown", evento => {
+            if (evento.key === "Enter" || evento.key === " ") {
+                evento.preventDefault();
+                abrirEvento(pelicula);
+            }
+        });
 
         fragmento.appendChild(pelicula);
     });
@@ -389,33 +431,100 @@ async function MostrarEventos() {
 
 // Funcion para mostrar todas las salas (una por cada tipo)
 async function MostrarSalas() {
-    const resepuesta = await fetch("http://localhost:8080/api/Salas");
-    if (!resepuesta.ok) {
-        throw new Error("Error " + resepuesta.status);
+    const respuesta = await fetch("http://localhost:8080/api/Salas");
+    if (!respuesta.ok) {
+        throw new Error("Error " + respuesta.status);
     }
-    const salas = await resepuesta.json();
-    const listaSalas = document.querySelector(".lista-salas"); 
 
-    for (const sala of salas) {
-        const tipo = document.createElement("article");
-        tipo.className = "sala";    
+    const salas = await respuesta.json();
+    const listaSalas = document.querySelector(".lista-salas");
+    if (!listaSalas) return;
+
+    // La API devuelve una fila por sala física; en la web se agrupan por tipo
+    const tipos = new Map();
+    salas.forEach(sala => {
+        const clave = sala.tipo || sala.nombre || "Sala";
+        if (!tipos.has(clave)) {
+            tipos.set(clave, {
+                tipo: clave,
+                descripcion: sala.descripcion || "",
+                precioAleatorio: sala.precio_aleatorio,
+                precioElegido: sala.precio_elegido,
+                cantidad: 0
+            });
+        }
+        tipos.get(clave).cantidad++;
+    });
+
+    if (tipos.size === 0) {
+        const vacio = document.createElement("p");
+        vacio.className = "sesiones-vacio";
+        vacio.textContent = "Todavía no hay salas registradas.";
+        listaSalas.appendChild(vacio);
+        return;
+    }
+
+    const precio = valor => {
+        const numero = Number(valor);
+        if (!Number.isFinite(numero)) return "—";
+        return numero.toFixed(2).replace(".", ",") + " €";
+    };
+
+    const panel = document.createElement("div");
+    panel.className = "salas-panel";
+
+    [...tipos.values()].forEach(datos => {
+        const fila = document.createElement("article");
+        fila.className = "sala-fila";
+
+        const identidad = document.createElement("div");
+        identidad.className = "sala-identidad";
+
         const nombre = document.createElement("h3");
-        nombre.textContent = sala.tipo;
-        const descripcion = document.createElement("p");
-        descripcion.textContent = sala.descripcion;
-        const listado = document.createElement("ul");
-        const butacaAleatoria = document.createElement("li");
-        butacaAleatoria.textContent = "Butaca aleatoria: " + sala.precio_aleatorio + " €";
-        const butacaElegida = document.createElement("li");
-        butacaElegida.textContent = "Butaca elegida: " + sala.precio_elegido + " €";
+        nombre.className = "sala-nombre";
+        nombre.textContent = datos.tipo;
 
-        listado.appendChild(butacaAleatoria);
-        listado.appendChild(butacaElegida);
-        tipo.appendChild(nombre);
-        tipo.appendChild(descripcion);
-        tipo.appendChild(listado);
-        listaSalas.append(tipo);
-    }
+        // El contador solo aporta información cuando hay más de una sala del tipo
+        if (datos.cantidad > 1) {
+            const cantidad = document.createElement("span");
+            cantidad.className = "sala-cantidad";
+            cantidad.textContent = datos.cantidad + " salas";
+            nombre.appendChild(cantidad);
+        }
+
+        const descripcion = document.createElement("p");
+        descripcion.className = "sala-descripcion";
+        descripcion.textContent = datos.descripcion;
+
+        identidad.append(nombre, descripcion);
+
+        const tarifas = document.createElement("div");
+        tarifas.className = "sala-tarifas";
+
+        [
+            ["Butaca aleatoria", datos.precioAleatorio],
+            ["Butaca elegida", datos.precioElegido]
+        ].forEach(([etiqueta, valor]) => {
+            const tarifa = document.createElement("div");
+            tarifa.className = "sala-tarifa";
+
+            const etiquetaCampo = document.createElement("span");
+            etiquetaCampo.className = "sala-tarifa-etiqueta";
+            etiquetaCampo.textContent = etiqueta;
+
+            const importe = document.createElement("strong");
+            importe.className = "sala-precio";
+            importe.textContent = precio(valor);
+
+            tarifa.append(etiquetaCampo, importe);
+            tarifas.appendChild(tarifa);
+        });
+
+        fila.append(identidad, tarifas);
+        panel.appendChild(fila);
+    });
+
+    listaSalas.appendChild(panel);
 }
 
 // ---------- Sesiones ----------
@@ -467,6 +576,22 @@ function formatearDiaSesion(clave) {
     return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
+const formatoDiaCorto = new Intl.DateTimeFormat("es-ES", {
+    timeZone: ZONA_HORARIA_CINE,
+    weekday: "short",
+    day: "numeric",
+    month: "short"
+});
+
+// "Mié 16 dic" para las pestañas de día
+function formatearDiaCorto(clave) {
+    const fecha = parsearFechaSesion(clave);
+    if (!fecha) return "Sin fecha";
+
+    const texto = formatoDiaCorto.format(fecha).replace(/\./g, "");
+    return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
 function formatearHoraSesion(valor) {
     if (!valor) return "--:--";
 
@@ -481,6 +606,77 @@ function normalizarBusqueda(texto) {
         .toLowerCase()
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "");
+}
+
+// Tarjeta compacta de una sesión: cartel, hora, sala, duración y aforo
+function crearTarjetaSesion(sesion) {
+    const tarjeta = document.createElement("article");
+    tarjeta.className = "sesion-card";
+
+    const imagen = document.createElement("img");
+    imagen.className = "sesion-img";
+    imagen.src = sesion.imagen || "imagenes/Logo.png";
+    imagen.alt = "Cartel de " + sesion.pelicula;
+    imagen.loading = "lazy";
+    imagen.decoding = "async";
+    imagen.addEventListener("error", () => {
+        imagen.src = "imagenes/Logo.png";
+    }, { once: true });
+
+    const info = document.createElement("div");
+    info.className = "sesion-info";
+
+    const fila = document.createElement("div");
+    fila.className = "sesion-fila";
+
+    const hora = document.createElement("span");
+    hora.className = "sesion-hora";
+    hora.textContent = sesion.hora;
+
+    const sala = document.createElement("span");
+    sala.className = "sesion-sala";
+    sala.textContent = sesion.sala;
+
+    fila.append(hora, sala);
+
+    const pelicula = document.createElement("h3");
+    pelicula.className = "sesion-pelicula";
+    pelicula.textContent = sesion.pelicula;
+
+    const detalle = document.createElement("div");
+    detalle.className = "sesion-detalle";
+
+    if (sesion.duracion) {
+        const duracion = document.createElement("span");
+        duracion.className = "sesion-duracion";
+        duracion.textContent = sesion.duracion;
+        detalle.appendChild(duracion);
+    }
+
+    const plazas = document.createElement("span");
+    if (sesion.total !== null) {
+        plazas.className = "sesion-plazas " + (sesion.libres <= 10 ? "reservadas" : "libres");
+        plazas.textContent = sesion.libres + " libres";
+    } else {
+        plazas.className = "sesion-plazas";
+        plazas.textContent = "Aforo no disponible";
+    }
+    detalle.appendChild(plazas);
+
+    info.append(fila, pelicula, detalle);
+
+    if (sesion.total !== null) {
+        const barra = document.createElement("div");
+        barra.className = "sesion-barra";
+        const relleno = document.createElement("span");
+        const porcentaje = sesion.total > 0 ? (sesion.reservadas / sesion.total) * 100 : 0;
+        relleno.style.width = porcentaje + "%";
+        barra.appendChild(relleno);
+        info.appendChild(barra);
+    }
+
+    tarjeta.append(imagen, info);
+    return tarjeta;
 }
 
 // Muestra todas las sesiones agrupadas por día con cartel, hora, sala y aforo.
@@ -562,167 +758,134 @@ async function MostrarSesiones() {
             return a.localeCompare(b);
         });
 
-        fechas.forEach(clave => {
-            const sesionesDia = grupos.get(clave).sort((a, b) => a.hora.localeCompare(b.hora));
+        // La cartelera solo muestra los días de hoy en adelante. Si la base de
+        // datos no tiene sesiones futuras, se enseña el histórico completo para
+        // que la sección no aparezca vacía.
+        const hoy = claveFechaSesion(new Date());
+        const fechasFuturas = fechas.filter(clave => clave && clave >= hoy);
+        const fechasVisibles = fechasFuturas.length > 0 ? fechasFuturas : fechas;
 
-            const bloque = document.createElement("article");
-            bloque.className = "sesiones-dia plegado";
+        // ---- Barra de días, buscador y rejilla compacta ----
+        const tarjetasPorDia = new Map();
+        const barraDias = document.createElement("div");
+        barraDias.className = "sesiones-dias";
+        barraDias.setAttribute("role", "tablist");
+        barraDias.setAttribute("aria-label", "Días con sesiones");
 
-            const cabecera = document.createElement("h2");
-            cabecera.className = "sesiones-fecha";
+        const barraInfo = document.createElement("div");
+        barraInfo.className = "sesiones-barra";
 
-            const textoDia = clave ? formatearDiaSesion(clave) : "Fecha por confirmar";
+        const fechaActiva = document.createElement("p");
+        fechaActiva.className = "sesiones-dia-activo";
 
-            const toggle = document.createElement("button");
-            toggle.type = "button";
-            toggle.className = "sesiones-toggle";
-            toggle.setAttribute("aria-expanded", "false");
+        const buscador = document.createElement("input");
+        buscador.type = "search";
+        buscador.className = "sesiones-buscar";
+        buscador.placeholder = "Buscar película o sala...";
+        buscador.setAttribute("aria-label", "Buscar sesiones del día seleccionado");
 
-            const dia = document.createElement("span");
-            dia.className = "sesiones-dia-texto";
-            dia.textContent = textoDia;
+        const buscadorCaja = document.createElement("div");
+        buscadorCaja.className = "sesiones-buscador";
+        buscadorCaja.appendChild(buscador);
+        barraInfo.append(fechaActiva, buscadorCaja);
 
-            const cantidad = document.createElement("span");
-            cantidad.className = "sesiones-cantidad";
-            cantidad.textContent = sesionesDia.length === 1 ? "1 sesión" : sesionesDia.length + " sesiones";
+        const rejilla = document.createElement("div");
+        rejilla.className = "sesiones-grid";
+        rejilla.setAttribute("role", "tabpanel");
 
-            const flecha = document.createElement("span");
-            flecha.className = "sesiones-flecha";
-            flecha.setAttribute("aria-hidden", "true");
+        const sinResultados = document.createElement("p");
+        sinResultados.className = "sesiones-sin-resultados";
+        sinResultados.textContent = "No hay sesiones que coincidan con la búsqueda.";
+        sinResultados.hidden = true;
 
-            toggle.append(dia, cantidad, flecha);
-            cabecera.appendChild(toggle);
-
-            const cuerpo = document.createElement("div");
-            cuerpo.className = "sesiones-cuerpo";
-            cuerpo.hidden = true;
-
-            const buscadorCaja = document.createElement("div");
-            buscadorCaja.className = "sesiones-buscador";
-
-            const buscador = document.createElement("input");
-            buscador.type = "search";
-            buscador.className = "sesiones-buscar";
-            buscador.placeholder = "Buscar película o sala en este día...";
-            buscador.setAttribute("aria-label", "Buscar sesiones del " + textoDia.toLowerCase());
-
-            const sinResultados = document.createElement("p");
-            sinResultados.className = "sesiones-sin-resultados";
-            sinResultados.textContent = "No hay sesiones que coincidan con la búsqueda.";
-            sinResultados.hidden = true;
-
-            buscadorCaja.append(buscador, sinResultados);
-
-            const listaDia = document.createElement("ul");
-            listaDia.className = "sesiones-lista";
-            const filas = [];
-
-            sesionesDia.forEach(sesion => {
-                const item = document.createElement("li");
-                item.className = "sesion";
-
-                const imagen = document.createElement("img");
-                imagen.className = "sesion-img";
-                imagen.src = sesion.imagen || "imagenes/Logo.png";
-                imagen.alt = "Cartel de " + sesion.pelicula;
-                imagen.loading = "lazy";
-                imagen.addEventListener("error", () => {
-                    imagen.src = "imagenes/Logo.png";
-                }, { once: true });
-
-                const hora = document.createElement("span");
-                hora.className = "sesion-hora";
-                hora.textContent = sesion.hora;
-
-                const info = document.createElement("div");
-                info.className = "sesion-info";
-
-                const pelicula = document.createElement("h3");
-                pelicula.className = "sesion-pelicula";
-                pelicula.textContent = sesion.pelicula;
-
-                const meta = document.createElement("div");
-                meta.className = "sesion-meta";
-
-                const sala = document.createElement("span");
-                sala.className = "sesion-sala";
-                sala.textContent = sesion.sala;
-                meta.appendChild(sala);
-
-                if (sesion.duracion) {
-                    const duracion = document.createElement("span");
-                    duracion.className = "sesion-duracion";
-                    duracion.textContent = sesion.duracion;
-                    meta.appendChild(duracion);
-                }
-
-                const aforo = document.createElement("div");
-                aforo.className = "sesion-aforo";
-
-                if (sesion.total !== null) {
-                    const datosAforo = document.createElement("div");
-                    datosAforo.className = "sesion-aforo-datos";
-
-                    const libres = document.createElement("span");
-                    libres.className = "sesion-plazas libres";
-                    libres.textContent = sesion.libres + " libres";
-
-                    const reservadas = document.createElement("span");
-                    reservadas.className = "sesion-plazas reservadas";
-                    reservadas.textContent = sesion.reservadas + " reservadas";
-
-                    const total = document.createElement("span");
-                    total.className = "sesion-aforo-total";
-                    total.textContent = sesion.total + " butacas";
-
-                    const barra = document.createElement("div");
-                    barra.className = "sesion-barra";
-                    const relleno = document.createElement("span");
-                    const porcentaje = sesion.total > 0 ? (sesion.reservadas / sesion.total) * 100 : 0;
-                    relleno.style.width = porcentaje + "%";
-                    barra.appendChild(relleno);
-
-                    datosAforo.append(libres, reservadas, total);
-                    aforo.append(datosAforo, barra);
-                } else {
-                    const sinAforo = document.createElement("span");
-                    sinAforo.className = "sesion-aforo-total";
-                    sinAforo.textContent = "Aforo no disponible";
-                    aforo.appendChild(sinAforo);
-                }
-
-                info.append(pelicula, meta, aforo);
-                item.append(imagen, hora, info);
-                listaDia.appendChild(item);
-                filas.push(item);
-            });
-
-            // Desplegar o compactar el día.
-            toggle.addEventListener("click", () => {
-                const plegado = bloque.classList.toggle("plegado");
-                cuerpo.hidden = plegado;
-                toggle.setAttribute("aria-expanded", String(!plegado));
-                if (!plegado) buscador.focus({ preventScroll: true });
-            });
-
-            // Buscador propio de cada día: filtra sus sesiones al escribir.
-            buscador.addEventListener("input", () => {
-                const termino = normalizarBusqueda(buscador.value);
-
-                let visibles = 0;
-                filas.forEach(fila => {
-                    const coincide = !termino || normalizarBusqueda(fila.textContent).includes(termino);
-                    fila.classList.toggle("oculta", !coincide);
-                    if (coincide) visibles++;
-                });
-
-                sinResultados.hidden = visibles > 0;
-            });
-
-            cuerpo.append(buscadorCaja, listaDia);
-            bloque.append(cabecera, cuerpo);
-            lista.appendChild(bloque);
+        // Una tarjeta por sesión: se construye una sola vez y se reutiliza
+        fechasVisibles.forEach(clave => {
+            const ordenadas = grupos.get(clave).sort((a, b) => a.hora.localeCompare(b.hora));
+            tarjetasPorDia.set(clave, ordenadas.map(crearTarjetaSesion));
         });
+
+        let diaActual = null;
+
+        function aplicarFiltro() {
+            const termino = normalizarBusqueda(buscador.value);
+            let visibles = 0;
+
+            (tarjetasPorDia.get(diaActual) || []).forEach(tarjeta => {
+                const coincide = !termino || normalizarBusqueda(tarjeta.textContent).includes(termino);
+                tarjeta.hidden = !coincide;
+                if (coincide) visibles++;
+            });
+
+            sinResultados.hidden = visibles > 0;
+        }
+
+        const pestanas = fechasVisibles.map(clave => {
+            const boton = document.createElement("button");
+            boton.type = "button";
+            boton.className = "dia-tab";
+            boton.setAttribute("role", "tab");
+            boton.dataset.clave = clave;
+
+            const texto = document.createElement("span");
+            texto.textContent = !clave ? "Sin fecha"
+                : (clave === claveFechaSesion(new Date()) ? "Hoy" : formatearDiaCorto(clave));
+
+            const cuenta = document.createElement("span");
+            cuenta.className = "dia-tab-cantidad";
+            cuenta.textContent = String((tarjetasPorDia.get(clave) || []).length);
+
+            boton.append(texto, cuenta);
+            boton.addEventListener("click", () => seleccionarDia(clave));
+            barraDias.appendChild(boton);
+            return boton;
+        });
+
+        function seleccionarDia(clave) {
+            diaActual = clave;
+
+            pestanas.forEach(boton => {
+                const activo = boton.dataset.clave === clave;
+                boton.setAttribute("aria-selected", String(activo));
+                boton.tabIndex = activo ? 0 : -1;
+            });
+
+            // Centra la pestaña activa dentro de la tira de días, sin mover la página
+            const activa = pestanas.find(boton => boton.dataset.clave === clave);
+            if (activa) {
+                barraDias.scrollLeft =
+                    activa.offsetLeft - (barraDias.clientWidth - activa.offsetWidth) / 2;
+            }
+
+            fechaActiva.textContent = clave ? formatearDiaSesion(clave) : "Fecha por confirmar";
+            rejilla.textContent = "";
+            rejilla.append(...(tarjetasPorDia.get(clave) || []));
+            buscador.value = "";
+            aplicarFiltro();
+        }
+
+        buscador.addEventListener("input", aplicarFiltro);
+
+        // Flechas izquierda/derecha para cambiar de día con el teclado
+        barraDias.addEventListener("keydown", evento => {
+            if (evento.key !== "ArrowRight" && evento.key !== "ArrowLeft") return;
+
+            const indice = pestanas.indexOf(document.activeElement);
+            if (indice === -1) return;
+
+            evento.preventDefault();
+            const paso = evento.key === "ArrowRight" ? 1 : -1;
+            const siguiente = pestanas[(indice + paso + pestanas.length) % pestanas.length];
+            siguiente.focus();
+            seleccionarDia(siguiente.dataset.clave);
+        });
+
+        lista.append(barraDias, barraInfo, rejilla, sinResultados);
+
+        // Si hoy tiene sesiones se abre ese día; si no, el siguiente con cartelera
+        const diaInicial = fechasVisibles.includes(hoy)
+            ? hoy
+            : (fechasVisibles.find(clave => clave && clave >= hoy) ?? fechasVisibles[0]);
+        seleccionarDia(diaInicial ?? null);
     } catch (error) {
         const vacio = document.createElement("p");
         vacio.className = "sesiones-vacio";
@@ -922,8 +1085,8 @@ async function iniciarSesion() {
                 document.getElementById("modal-admin").remove();
                 sesion = true;
             }
-            nombre.style.display = "block";
-            btntickets.style.display = "block";
+            nombre.style.display = "inline-block";
+            btntickets.style.display = "inline-flex";
             const nombreUsuario = (await getNombre(email)) + "";
             nombre.textContent = nombreUsuario;
             nombre.title = nombreUsuario;
@@ -1286,7 +1449,14 @@ function actualizarTotal() {
         const cantidad = Number(ticket.querySelector(".cantidadTicket").textContent);
         total += Number(precio) * cantidad;
     });
-    document.querySelector(".precioTotalCarrito p").textContent = "Total: " + total.toFixed(2).replace(".", ",") + "€";
+    const cajaTotal = document.querySelector(".precioTotalCarrito p");
+    cajaTotal.textContent = "";
+    const etiquetaTotal = document.createElement("span");
+    etiquetaTotal.textContent = "Total";
+    const importeTotal = document.createElement("span");
+    importeTotal.className = "total-importe";
+    importeTotal.textContent = total.toFixed(2).replace(".", ",") + " €";
+    cajaTotal.append(etiquetaTotal, importeTotal);
 }
 
 async function crearLineasButacas(sesionId) {
@@ -1362,16 +1532,9 @@ async function crearLineasButacas(sesionId) {
                     const id = Number(butca.id);
                     if (asientosSeleccionados.has(id)) {
                         asientosSeleccionados.delete(id);
-                        butaca.querySelectorAll("rect").forEach((r, idx) => {
-                            // restaurar colores originales aproximados
-                        });
+                        // El color lo controla el CSS a partir de este atributo:
+                        // al quitarlo, la butaca recupera exactamente sus colores originales.
                         butaca.removeAttribute("data-seleccionada");
-                        // revertir fills
-                        const rects = butaca.querySelectorAll("rect");
-                        rects[0].setAttribute("fill", "#cbd5e1");
-                        rects[2].setAttribute("fill", "#94a3b8");
-                        rects[3].setAttribute("fill", "#64748b");
-                        rects[4].setAttribute("fill", "#64748b");
                     } else {
                         if (asientosSeleccionados.size >= maxAsientosSeleccion) {
                             pushNotifyError("Limite", "Ya has seleccionado " + maxAsientosSeleccion + " butacas");
@@ -1379,7 +1542,6 @@ async function crearLineasButacas(sesionId) {
                         }
                         asientosSeleccionados.add(id);
                         butaca.setAttribute("data-seleccionada", "true");
-                        butaca.querySelectorAll("rect").forEach(r => r.setAttribute("fill", "#f97316"));
                     }
                 });
             }
@@ -1512,3 +1674,138 @@ async function comprarEntradas(sesionId, seleccion, cantidad, butacaIds) {
 }
 
 
+
+// ---------- Contacto ----------
+
+// Textos de ayuda según el tipo de consulta elegido
+const AYUDAS_CONTACTO = {
+    "Problema": {
+        asunto: "Ej.: No puedo acceder a mi sesión",
+        mensaje: "Cuéntanos qué problema has tenido (película, sala, fecha, hora)...",
+        ayuda: "Indica la película, sala, fecha y hora de la sesión, y qué ha ocurrido."
+    },
+    "Bug": {
+        asunto: "Ej.: Error al cargar el mapa de butacas",
+        mensaje: "Describe qué estabas haciendo, qué esperabas que pasara y qué ha pasado...",
+        ayuda: "Cuéntanos en qué pantalla ocurre, qué pasos seguiste y, si puedes, qué navegador usas."
+    },
+    "Devolución": {
+        asunto: "Ej.: Devolución de mi entrada de Cars",
+        mensaje: "Indica película, fecha, hora, sala y butaca de la entrada que quieres devolver...",
+        ayuda: "Incluye película, fecha, hora, sala y butaca; si tienes el número de ticket, mejor."
+    },
+    "Sugerencia": {
+        asunto: "Ej.: Añadir filtros por género",
+        mensaje: "Cuéntanos tu idea para mejorar Taquik y cómo te gustaría que funcionara...",
+        ayuda: "Dinos qué mejorarías y cómo lo usarías; todas las ideas suman."
+    },
+    "Reseña": {
+        asunto: "Ej.: Reseña de La Bola Negra",
+        mensaje: "Escribe tu reseña o cuéntanos cómo fue tu experiencia en el cine...",
+        ayuda: "Dinos qué película o sala valoras y comparte tu opinión con libertad."
+    }
+};
+
+const AYUDA_CONTACTO_DEFECTO = {
+    asunto: "Resumen breve (opcional)",
+    mensaje: "Cuéntanos qué necesitas con detalle...",
+    ayuda: "Selecciona el tipo de contacto para ver qué información nos ayuda más."
+};
+
+function actualizarAyudaContacto() {
+    const tipo = document.getElementById("contacto-tipo");
+    const asunto = document.getElementById("contacto-asunto");
+    const mensaje = document.getElementById("contacto-mensaje");
+    const ayuda = document.getElementById("contacto-ayuda");
+    if (!tipo || !asunto || !mensaje || !ayuda) return;
+
+    const datos = AYUDAS_CONTACTO[tipo.value] || AYUDA_CONTACTO_DEFECTO;
+    asunto.placeholder = datos.asunto;
+    mensaje.placeholder = datos.mensaje;
+    ayuda.textContent = datos.ayuda;
+}
+
+function actualizarContadorContacto() {
+    const mensaje = document.getElementById("contacto-mensaje");
+    const contador = document.getElementById("contacto-contador");
+    if (!mensaje || !contador) return;
+    contador.textContent = mensaje.value.length + " / " + mensaje.maxLength;
+}
+
+const tipoContacto = document.getElementById("contacto-tipo");
+if (tipoContacto) {
+    tipoContacto.addEventListener("change", actualizarAyudaContacto);
+    const mensajeContacto = document.getElementById("contacto-mensaje");
+    if (mensajeContacto) mensajeContacto.addEventListener("input", actualizarContadorContacto);
+    actualizarAyudaContacto();
+    actualizarContadorContacto();
+}
+
+// Envía el mensaje al backend (POST /api/contacto) y muestra la respuesta en
+// la propia tarjeta, sin abrir el cliente de correo del usuario.
+async function enviarContacto() {
+    const nombre = document.getElementById("contacto-nombre");
+    const email = document.getElementById("contacto-email");
+    const tipo = document.getElementById("contacto-tipo");
+    const asunto = document.getElementById("contacto-asunto");
+    const mensaje = document.getElementById("contacto-mensaje");
+    const caja = document.getElementById("mensaje-contacto");
+    const boton = document.getElementById("btn-contacto");
+    const formulario = document.getElementById("form-contacto");
+
+    if (!nombre || !email || !tipo || !asunto || !mensaje || !caja || !boton || !formulario) return;
+    if (boton.disabled) return;
+
+    caja.classList.remove("ok");
+    caja.textContent = "";
+
+    if (!nombre.value.trim() || !email.value.trim() || !tipo.value || !mensaje.value.trim()) {
+        caja.textContent = "Completa todos los campos obligatorios.";
+        return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) {
+        caja.textContent = "Escribe un email válido.";
+        email.focus();
+        return;
+    }
+
+    if (mensaje.value.trim().length < 10) {
+        caja.textContent = "Cuéntanos un poco más (mínimo 10 caracteres).";
+        mensaje.focus();
+        return;
+    }
+
+    boton.disabled = true;
+    boton.textContent = "Enviando...";
+
+    try {
+        const respuesta = await fetch("http://localhost:8080/api/contacto", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                nombre: nombre.value.trim(),
+                email: email.value.trim(),
+                tipo: tipo.value,
+                asunto: asunto.value.trim(),
+                mensaje: mensaje.value.trim()
+            })
+        });
+
+        const datos = await respuesta.json().catch(() => ({}));
+        if (!respuesta.ok || datos.ok === false) {
+            throw new Error(datos.mensaje || "No se ha podido enviar el mensaje.");
+        }
+
+        formulario.reset();
+        actualizarAyudaContacto();
+        actualizarContadorContacto();
+        caja.classList.add("ok");
+        caja.textContent = "¡Mensaje enviado! Te contestaremos en el email que nos has dejado.";
+    } catch (error) {
+        caja.textContent = error.message || "No se ha podido enviar el mensaje. Inténtalo de nuevo.";
+    } finally {
+        boton.disabled = false;
+        boton.textContent = "Enviar mensaje";
+    }
+}

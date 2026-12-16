@@ -3,12 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Taquik: compra tus entradas de cine en un clic. Cartelera, sesiones, salas y tus tickets siempre a mano.">
+    <meta name="theme-color" content="#0f172a">
     <title>Taquik - Tu página de tickets favorita</title>
+    <link rel="icon" href="imagenes/Logo.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=20261215-3">
-    <link rel="stylesheet" href="Testing/testis.css?v=20261201-1">
+    <link rel="stylesheet" href="styles.css?v=ui-11">
+    <link rel="stylesheet" href="Testing/testis.css?v=ui-11">
 
     <!-- Libreria de NOTIFICACIONES -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/simple-notify/dist/simple-notify.css" />
@@ -21,64 +24,76 @@
 
 </head>
 <body>
+    <a class="skip-link" href="#main">Saltar al contenido</a>
+
     <header class="main-header">
         <!-- Logo -->
-        <a href="#" class="logo-container">
-            <img src="imagenes/Logo.png" alt="Taquik Logo" id="logo">
+        <a href="#eventos" class="logo-container" aria-label="Taquik, ir al inicio">
+            <img src="imagenes/Logo.png" alt="Taquik" id="logo">
         </a>
 
         <!-- Menú de navegación -->
-        <nav class="nav-menu">
+        <nav class="nav-menu" aria-label="Secciones">
             <a href="#eventos" class="nav-link">Eventos</a>
             <a href="#sesiones" class="nav-link">Sesiones</a>
             <a href="#salas" class="nav-link">Salas</a>
             <a href="#informacion" class="nav-link">Información</a>
+            <a href="#contacto" class="nav-link">Contacto</a>
         </nav>
 
         <!-- Zona de acciones/usuario -->
-        <span class="user-actions">
+        <div class="user-actions">
             <button class="btn-tickets" onclick="abrirTickets()">Tickets</button>
             <button class="btn-login" onclick="abrirLogin()">Entrar</button>
             <p id="user-nombre"></p>
-            <button id="admin-pannel" onclick="abrirAdmin()" hidden>ADMIN PANNEL</button>
-        </span>
+            <button id="admin-pannel" onclick="abrirAdmin()" hidden>Admin</button>
+        </div>
     </header>
 
     <main id="main">
         <!-- Zona de eventos -->
-        <section id="eventos">
-            <h1 id="e-titulo">EVENTOS DISPONIBLES</h1>
+        <section id="eventos" class="seccion">
+            <div class="seccion-cabecera">
+                <p class="seccion-etiqueta">Cartelera</p>
+                <h1 id="e-titulo">Eventos disponibles</h1>
+                <p class="seccion-sub">Elige una película y te llevamos hasta tu butaca.</p>
+            </div>
             <div id="cartelera">
             </div>
         </section>
 
         <!-- Zona de sesiones -->
-        <section id="sesiones">
-            <h1 id="se-titulo">SESIONES DISPONIBLES</h1>
-            <div id="lista-sesiones" class="lista-sesiones">
+        <section id="sesiones" class="seccion">
+            <div class="seccion-cabecera">
+                <p class="seccion-etiqueta">Programación</p>
+                <h1 id="se-titulo">Sesiones disponibles</h1>
+                <p class="seccion-sub">Filtra por día y busca tu película o sala.</p>
+            </div>
+            <div id="lista-sesiones" class="lista-sesiones" aria-live="polite">
                 <p class="sesiones-vacio">Cargando sesiones...</p>
             </div>
         </section>
 
         <!-- Zona de salas -->
-        <section id="salas">
-            <h1 id="s-titulo">TIPOS DE SALAS</h1>
+        <section id="salas" class="seccion">
+            <div class="seccion-cabecera">
+                <p class="seccion-etiqueta">Nuestras salas</p>
+                <h1 id="s-titulo">Tipos de salas</h1>
+                <p class="seccion-sub">Cada sala tiene su propio carácter y un precio claro.</p>
+            </div>
             <div class="lista-salas">
             </div>
         </section>
 
         <!-- Zona de información -->
-        <section id="informacion">
-            <h1 id="i-titulo">INFORMACIÓN</h1>
+        <section id="informacion" class="seccion">
+            <div class="seccion-cabecera">
+                <p class="seccion-etiqueta">Ayuda</p>
+                <h1 id="i-titulo">Información</h1>
+                <p class="seccion-sub">Respuestas a las dudas más habituales y tutoriales para sacarle partido a Taquik.</p>
+            </div>
             <div class="info-contenido">
-
-                <div class="info-bloque">
-                    <h3>Contacto</h3>
-                    <p>info@taquik.com</p>
-                    <p>Teléfono: 900 000 000</p>
-                </div>
-
-                <div class="info-bloque">
+                <div class="info-bloque info-faq">
                     <h3>Preguntas frecuentes</h3>
                     <details>
                         <summary>¿Qué diferencia hay entre butaca elegida y aleatoria?</summary>
@@ -90,23 +105,159 @@
                     </details>
                     <details>
                         <summary>¿Puedo hacer una devolución?</summary>
-                        <p>Sí, puedes hacer una devolución. Si el error es nuestro te devolvemos el 100%; si no, el 80%.</p>
+                        <p>Sí. Llama al 900 000 000 y solicítala ante un operador. Si el error es nuestro te devolvemos el 100%; si no, el 80%. También puedes escribirnos desde la sección <a href="#contacto">Contacto</a> indicando el tipo «Devolución».</p>
                     </details>
                     <details>
-                        <summary>¿Como puedo hacer una devolución?</summary>
-                        <p>Para hacer una devolucion, tendrás que llamar a el numero de telefono 900 000 000 y solicitarla ante un operador</p>
+                        <summary>¿Cuántas butacas hay en cada sala?</summary>
+                        <p>Hay un total de 12 filas con 14 butacas en cada una, lo que viene a ser unas 168 por sala. La fila A es la más cercana a la pantalla.</p>
+                    </details>
+
+                    <details class="faq-tutorial">
+                        <summary>Tutorial: cómo comprar tu entrada paso a paso</summary>
+                        <ol>
+                            <li><strong>Entra en tu cuenta</strong> o pulsa «Crear cuenta» si todavía no tienes una.</li>
+                            <li>En la cartelera, pulsa el cartel de la película que quieras ver y comprueba su género, duración y resumen.</li>
+                            <li>Pulsa <strong>«Comprar entradas»</strong> para añadirla a tu carrito.</li>
+                            <li>En el carrito elige la <strong>sala, la fecha y la hora</strong> de la sesión.</li>
+                            <li>Ajusta la cantidad de entradas con los botones <strong>−</strong> y <strong>+</strong> y elige entre butaca <strong>Aleatoria</strong> o <strong>Elegida</strong>.</li>
+                            <li>Pulsa <strong>«Realizar pago»</strong> y tendrás tus entradas disponibles en el botón «Tickets».</li>
+                        </ol>
+                    </details>
+                    <details class="faq-tutorial">
+                        <summary>Tutorial: cómo elegir tus butacas en el mapa</summary>
+                        <ol>
+                            <li>Selecciona la opción <strong>«Elegida»</strong> en el carrito y pulsa para abrir el mapa de la sala.</li>
+                            <li>La <strong>pantalla está abajo</strong>: la fila <strong>A</strong> es la más cercana y las filas suben hacia la <strong>L</strong>.</li>
+                            <li>Los asientos en <strong>blanco</strong> están libres, los <strong>naranjas</strong> son los que has marcado y los <strong>rojos</strong> están ocupados.</li>
+                            <li>Puedes marcar y desmarcar butacas libres hasta llegar a la cantidad de entradas del carrito.</li>
+                            <li>Cuando lo tengas, pulsa <strong>«Confirmar compra»</strong> para guardar tu selección.</li>
+                        </ol>
+                    </details>
+                    <details class="faq-tutorial">
+                        <summary>Tutorial: cómo ver y devolver tus tickets</summary>
+                        <ol>
+                            <li>Con la sesión iniciada, pulsa <strong>«Tickets»</strong> en la cabecera.</li>
+                            <li>Cada entrada muestra la película, la sala, la fecha, la hora y tu butaca.</li>
+                            <li>Si quieres anular una entrada, pulsa <strong>«Devolver»</strong> en esa entrada y confirma. La butaca quedará libre de nuevo.</li>
+                            <li>Para devoluciones con reembolso, llámanos al <strong>900 000 000</strong> o envíanos un mensaje de tipo «Devolución».</li>
+                        </ol>
                     </details>
                     <details>
-                        <summary>¿Cuantas butacas hay en cada sala?</summary>
-                        <p>Hay un total de 12 filas con 14 butacas en cada una, lo que viene a ser unas 168 por sala</p>
+                        <summary>¿Cómo contacto con vosotros?</summary>
+                        <p>Usa el formulario de la sección <a href="#contacto">Contacto</a> y elige el tipo de consulta (problema, bug, devolución, sugerencia o reseña). También puedes llamarnos al 900 000 000 de 10:00 a 22:00.</p>
                     </details>
                 </div>
+            </div>
+        </section>
+
+        <!-- Zona de contacto -->
+        <section id="contacto" class="seccion">
+            <div class="seccion-cabecera">
+                <p class="seccion-etiqueta">Atención al cliente</p>
+                <h1 id="c-titulo">Escríbenos</h1>
+                <p class="seccion-sub">Elige el tipo de consulta, cuéntanoslo con el mayor detalle posible y te responderemos por email.</p>
+            </div>
+            <div class="contacto-contenido">
+                <form class="info-bloque info-contacto form-contacto contacto-form" id="form-contacto" onsubmit="enviarContacto(); return false;">
+                    <h3>Formulario de contacto</h3>
+                    <p class="info-nota">Los campos marcados con * son obligatorios. Cuanto más nos cuentes, mejor podremos ayudarte.</p>
+
+                    <div class="campo-contacto">
+                        <label for="contacto-nombre">Nombre *</label>
+                        <input type="text" id="contacto-nombre" maxlength="100" autocomplete="name" placeholder="Tu nombre" required>
+                    </div>
+
+                    <div class="campo-contacto">
+                        <label for="contacto-email">Email *</label>
+                        <input type="email" id="contacto-email" maxlength="150" autocomplete="email" placeholder="tucorreo@ejemplo.com" required>
+                    </div>
+
+                    <div class="campo-contacto">
+                        <label for="contacto-tipo">Tipo de contacto *</label>
+                        <select id="contacto-tipo" required>
+                            <option value="" disabled selected>Selecciona una opción</option>
+                            <option value="Problema">Problema</option>
+                            <option value="Bug">Bug</option>
+                            <option value="Devolución">Devolución</option>
+                            <option value="Sugerencia">Sugerencia</option>
+                            <option value="Reseña">Reseña</option>
+                        </select>
+                    </div>
+
+                    <div class="campo-contacto">
+                        <label for="contacto-asunto">Asunto</label>
+                        <input type="text" id="contacto-asunto" maxlength="150" placeholder="Resumen breve (opcional)">
+                    </div>
+
+                    <div class="campo-contacto campo-ancho">
+                        <label for="contacto-mensaje">Mensaje *</label>
+                        <textarea id="contacto-mensaje" rows="6" maxlength="2000" placeholder="Cuéntanos qué necesitas con detalle..." required></textarea>
+                        <div class="contacto-meta">
+                            <span class="contacto-ayuda" id="contacto-ayuda">Selecciona el tipo de contacto para ver qué información nos ayuda más.</span>
+                            <span class="contacto-contador" id="contacto-contador">0 / 2000</span>
+                        </div>
+                    </div>
+
+                    <p class="mensaje" id="mensaje-contacto" role="alert"></p>
+                    <button type="submit" class="btn-comprar btn-contacto-enviar" id="btn-contacto">Enviar mensaje</button>
+                </form>
+
+                <aside class="contacto-aside" aria-label="Información de contacto">
+                    <div class="contacto-bloque">
+                        <h3>Tipos de contacto</h3>
+                        <ul class="contacto-tipos">
+                            <li>
+                                <strong>Problema</strong>
+                                <span>Una incidencia con tu compra, una sesión o el acceso a tu cuenta.</span>
+                            </li>
+                            <li>
+                                <strong>Bug</strong>
+                                <span>Un error técnico o algo que se comporta de forma extraña en la web.</span>
+                            </li>
+                            <li>
+                                <strong>Devolución</strong>
+                                <span>Quieres anular una entrada o consultar las condiciones de reembolso.</span>
+                            </li>
+                            <li>
+                                <strong>Sugerencia</strong>
+                                <span>Una idea para mejorar Taquik: dinos qué añadirías o cambiarías.</span>
+                            </li>
+                            <li>
+                                <strong>Reseña</strong>
+                                <span>Tu opinión sobre una película o sobre tu experiencia en nuestras salas.</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="contacto-bloque contacto-directo">
+                        <h3>Contacto directo</h3>
+                        <p>¿Prefieres hablar con una persona? Llámanos al <a href="tel:+34900000000">900 000 000</a>.</p>
+                        <p class="info-nota">Horario de atención: de 10:00 a 22:00, todos los días.</p>
+                        <p class="info-nota">Si nos escribes por el formulario, te contestaremos en un plazo aproximado de 24–48 h laborables.</p>
+                    </div>
+                </aside>
             </div>
         </section>
     </main>
 
     <footer class="footer-bottom">
-        <p>© 2026 Taquik. Todos los derechos reservados.</p>
+        <div class="footer-contenido">
+            <div class="footer-marca">
+                <img src="imagenes/Logo.png" alt="" class="footer-logo">
+                <div>
+                    <p class="footer-titulo">TAQUIK</p>
+                    <p class="footer-lema">Tu butaca en un clic</p>
+                </div>
+            </div>
+            <nav class="footer-nav" aria-label="Enlaces del pie">
+                <a href="#eventos">Eventos</a>
+                <a href="#sesiones">Sesiones</a>
+                <a href="#salas">Salas</a>
+                <a href="#informacion">Información</a>
+                <a href="#contacto">Contacto</a>
+            </nav>
+            <p class="footer-copy">© 2026 Taquik. Todos los derechos reservados.</p>
+        </div>
     </footer>
 
     <!-- Ventana de detalle de evento -->
@@ -130,16 +281,17 @@
 
     <!-- Ventana de login / registro -->
     <div class="modal" id="modal-login" hidden>
-        <div class="modal-caja" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+        <div class="modal-caja modal-login" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
             <button class="modal-cerrar" onclick="cerrarLogin()" aria-label="Cerrar">&times;</button>
 
             <img src="imagenes/Logo.png" alt="" class="modal-logo">
             <h2 id="modal-titulo">Bienvenido a Taquik</h2>
+            <p class="modal-sub">Entra para comprar entradas y ver tus tickets.</p>
 
             <!-- Pestañas -->
-            <div class="tabs">
-                <button type="button" class="tab activa" id="tab-login" onclick="mostrarLogin()">Entrar</button>
-                <button type="button" class="tab" id="tab-registro" onclick="mostrarRegistro()">Crear cuenta</button>
+            <div class="tabs" role="tablist">
+                <button type="button" class="tab activa" id="tab-login" role="tab" onclick="mostrarLogin()">Entrar</button>
+                <button type="button" class="tab" id="tab-registro" role="tab" onclick="mostrarRegistro()">Crear cuenta</button>
             </div>
 
             <!-- Formulario de login -->
@@ -260,7 +412,11 @@
         <div class="carrito-cabecera">
             <h2>Tu compra</h2>
             <div class="carrito-botones">
-                <button class="carrito-borrar" id="btn-minimizar" onclick="minimizarCarrito()" aria-label="Minimizar">&minus;</button>
+                <button class="carrito-borrar boton-minimizar" id="btn-minimizar" onclick="minimizarCarrito()" aria-label="Minimizar carrito" aria-expanded="true">
+                    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+                        <path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </button>
                 <button class="carrito-borrar" onclick="cerrarCarrito()" aria-label="Cerrar">&times;</button>
             </div>
         </div>
@@ -276,13 +432,18 @@
     <div class="modal" id="modal-butacas" hidden>
         <div class="butacas modal-caja modal-ancho" role="dialog" aria-modal="true" aria-labelledby="textoButaca">
             <button class="modal-cerrar" onclick="cerrarButacas()" aria-label="Cerrar">&times;</button>
-            <h1 id="textoButaca">Selecciona tu Butaca</h1>
+            <h2 id="textoButaca">Selecciona tu butaca</h2>
+            <div class="lista_butacas">
+            </div>
             <span class="pantalla">
                 <h1>PANTALLA</h1>
             </span>
-            <div class="lista_butacas">
-            </div>
-            <div style="text-align:center; margin-top:10px;">
+            <div class="butacas-pie">
+                <div class="butacas-leyenda" aria-hidden="true">
+                    <span class="leyenda-item"><i class="leyenda-butaca libre"></i>Libre</span>
+                    <span class="leyenda-item"><i class="leyenda-butaca elegida"></i>Elegida</span>
+                    <span class="leyenda-item"><i class="leyenda-butaca ocupada"></i>Ocupada</span>
+                </div>
                 <button class="btn-comprar" onclick="confirmarCompraButacas()">Confirmar compra</button>
             </div>
         </div>
@@ -292,24 +453,15 @@
     <div class="modal" id="modal-tickets" hidden>
         <div class="tickets modal-caja modal-ancho" role="dialog" aria-modal="true" aria-labelledby="tickets-titulo">
             <button class="modal-cerrar" onclick="cerrarTickets()" aria-label="Cerrar">&times;</button>
-            <h1 id="tickets-titulo">Tus Tickets</h1>
+            <h2 id="tickets-titulo">Tus tickets</h2>
+            <p class="modal-sub">Aquí tienes todas tus entradas compradas.</p>
             <div id="lista-tickets">
-                <div class="ticket">
-                    <img src="./imagenes/Carteleras/cars.jpg" alt="Imagen Pelicula" class="img-ticket">
-                    <span>
-                        <h1>nombrePeli</h1>
-                        <h2>salaSeleccioanda</h2>
-                    </span>
-                    <p>Fecha de la cita</p>
-                    <p>Hora cita</p>
-                    <button>DevolverEntradas</button>
-                </div>
             </div>
         </div>
     </div>
 
-    <script defer src="script.js?v=20261215-3"></script>
-    <script defer src="Testing/tests.js?v=20261215-2"></script>
-    <script defer src="Librerias/notify.js?v=20261215-2"></script>
+    <script defer src="script.js?v=ui-11"></script>
+    <script defer src="Testing/tests.js?v=ui-11"></script>
+    <script defer src="Librerias/notify.js?v=ui-11"></script>
 </body>
 </html>
