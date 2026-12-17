@@ -80,6 +80,9 @@ public class ConsultaService {
     
     @Transactional
     public boolean comprar(String nombreUsuario, int sesionId, String seleccion, int cantidad, List<Integer> butacaIds) {
+        if (seleccion == null || !(seleccion.equalsIgnoreCase("Aleatoria") || seleccion.equalsIgnoreCase("Elegida"))) {
+            throw new IllegalArgumentException("Selección no válida: debe ser Aleatoria o Elegida");
+        }
         if (cantidad <= 0) throw new RuntimeException("Cantidad invalida");
         int usuarioId = consulta.getUserIdByNombre(nombreUsuario);
         int salaId = consulta.getSalaIdBySesion(sesionId);
