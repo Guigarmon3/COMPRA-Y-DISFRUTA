@@ -16,6 +16,22 @@ public class ReporteController {
         this.reportes = reportes;
     }
 
+    // Reportes del propio usuario autenticado (con hilo de respuestas del staff)
+    @GetMapping("/api/mis-reportes")
+    public List<Map<String, Object>> misReportes(
+            @RequestHeader(value = "Authorization", required = false) String auth) {
+        return reportes.listarMios(auth);
+    }
+
+    // El autor puede añadir más mensajes a su reporte mientras siga abierto
+    @PostMapping("/api/mis-reportes/{id}/mensajes")
+    public Map<String, Object> mensajeUsuario(
+            @PathVariable int id,
+            @RequestBody(required = false) Map<String, Object> body,
+            @RequestHeader(value = "Authorization", required = false) String auth) {
+        return reportes.agregarMensajeUsuario(auth, id, texto(body));
+    }
+
     // Listado y detalle visibles para todo el staff (ADMIN y SUPPORTER)
     @GetMapping("/api/reportes")
     public List<Map<String, Object>> listar(

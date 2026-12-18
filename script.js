@@ -1651,16 +1651,19 @@ async function creteTicket(nombre, sesionIdPreferida = null) {
                 };
 
                 selectSala.addEventListener("change", async () => {
+                    invalidarSeleccionButacas();
                     rellenarFechas(true);
                     await actualizarMaxCantidad();
                     actualizarTotal();
                 });
                 selectFecha.addEventListener("change", async () => {
+                    invalidarSeleccionButacas();
                     rellenarHoras(true);
                     await actualizarMaxCantidad();
                     actualizarTotal();
                 });
                 selectHora.addEventListener("change", async () => {
+                    invalidarSeleccionButacas();
                     actualizarResumenSesion();
                     await actualizarMaxCantidad();
                     actualizarTotal();
@@ -1688,6 +1691,7 @@ async function creteTicket(nombre, sesionIdPreferida = null) {
                 Mas.textContent="+";
                 Mas.addEventListener("click", () => {
                     if (numero < maxCantidad) {
+                        invalidarSeleccionButacas();
                         numero++;
                         cantidadTicket.textContent = numero;
                         actualizarTotal();
@@ -1703,7 +1707,9 @@ async function creteTicket(nombre, sesionIdPreferida = null) {
 
 
                 Menos.addEventListener("click", () => {
-                    if (numero-1 == 0) {
+                    if (numero <= 0) return;
+                    invalidarSeleccionButacas();
+                    if (numero - 1 === 0) {
                         PreTicket.remove();
                         // Si era la ultima entrada, se cierra el carrito
                         if (document.querySelectorAll(".PreTicket").length === 0) {
@@ -1726,7 +1732,10 @@ async function creteTicket(nombre, sesionIdPreferida = null) {
                     opcion.textContent = valor;
                     tipoButaca.appendChild(opcion);
                 });
-                tipoButaca.addEventListener("change", actualizarTotal);
+                tipoButaca.addEventListener("change", () => {
+                    invalidarSeleccionButacas();
+                    actualizarTotal();
+                });
 
                 PreTicketInputs.append(Menos, cantidadTicket, Mas, tipoButaca);
             Objeto.append(img, info, sesionSelectores, PreTicketInputs)
@@ -1768,6 +1777,7 @@ async function getSesionesPeli(id) {
 
 function borrarCarro() {
     document.querySelectorAll(".PreTicket").forEach(e => e.remove());
+    invalidarSeleccionButacas();
     actualizarTotal();
 }
 
@@ -1899,6 +1909,21 @@ async function crearLineasButacas(sesionId) {
 const asientosSeleccionados = new Set();
 let maxAsientosSeleccion = 1;
 
+// Cualquier cambio en la entrada (sesión, fecha, hora, cantidad o tipo de butaca)
+// invalida las butacas elegidas: hay que seleccionarlas de nuevo antes de pagar.
+function invalidarSeleccionButacas() {
+    asientosSeleccionados.clear();
+    pagoPendiente = null;
+    const modalButacas = document.getElementById("modal-butacas");
+    const cantidadActual = Number(document.querySelector(".PreTicket .cantidadTicket")?.textContent || 0);
+    maxAsientosSeleccion = modalButacas && !modalButacas.hidden && cantidadActual > 0 ? cantidadActual : 1;
+    const modalPago = document.getElementById("modal-pago");
+    if (modalPago && !modalPago.hidden && !pagoEnProceso) modalPago.hidden = true;
+    document.querySelectorAll(".lista_butacas [data-seleccionada]").forEach(butaca => {
+        butaca.removeAttribute("data-seleccionada");
+    });
+}
+
 async function abrirButacas() {
     const modalButaca = document.getElementById("modal-butacas");
 
@@ -1906,7 +1931,7 @@ async function abrirButacas() {
         linea.remove();
     });
 
-    asientosSeleccionados.clear();
+    invalidarSeleccionButacas();
 
     const login = await getLogin();
     if (login) {
@@ -1975,19 +2000,27 @@ async function procesarPago() {
         return;
     }
 
+    if (cantidad <= 0) {
+        pushNotifyError("Cantidad no válida", "Selecciona al menos una entrada");
+        return;
+    }
+
     if (tipoButaca === "Elegida") {
         // Si ya hay butacas confirmadas para esta sesión y cantidad, se pide el pago
+        const butacaIds = pagoPendiente && Array.isArray(pagoPendiente.butacaIds)
+            ? pagoPendiente.butacaIds
+            : [];
         const butacasListas = pagoPendiente &&
             pagoPendiente.tipoButaca === "Elegida" &&
             String(pagoPendiente.sesionId) === String(sesionId) &&
             pagoPendiente.cantidad === cantidad &&
-            Array.isArray(pagoPendiente.butacaIds) &&
-            pagoPendiente.butacaIds.length === cantidad;
+            butacaIds.length === cantidad &&
+            new Set(butacaIds).size === cantidad;
         if (butacasListas) {
             abrirModalPago();
         } else {
             // Primero se eligen las butacas; el pago se pide después
-            pagoPendiente = null;
+            invalidarSeleccionButacas();
             await abrirButacas();
         }
     } else {
@@ -2159,6 +2192,15 @@ if (inputPagoCvv) {
 async function confirmarCompraButacas() {
     const sesionId = document.querySelector(".PreTicketSala").dataset.sesionId;
     const cantidad = Number(document.querySelector(".cantidadTicket").textContent);
+    const tipoButaca = document.querySelector(".tipoButaca")?.value;
+    if (!sesionId || !Number.isFinite(cantidad) || cantidad <= 0) {
+        pushNotifyError("Sesión incompleta", "Selecciona la sesión y la cantidad de entradas");
+        return;
+    }
+    if (tipoButaca !== "Elegida") {
+        cerrarButacas();
+        return;
+    }
     if (asientosSeleccionados.size !== cantidad) {
         pushNotifyError("Seleccion incompleta", "Debes seleccionar " + cantidad + " butacas");
         return;

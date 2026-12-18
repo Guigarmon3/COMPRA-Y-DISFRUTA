@@ -20,12 +20,13 @@ public class AuthRepository {
     public UsuarioSesion buscarPorCredenciales(String email, String passwd) {
         try {
             return db.queryForObject(
-                    "SELECT id, nombre, email, rol FROM usuario WHERE email = ? AND passwd = ?",
+                    "SELECT id, nombre, email, rol, foto FROM usuario WHERE email = ? AND passwd = ?",
                     (rs, fila) -> new UsuarioSesion(
                             rs.getInt("id"),
                             rs.getString("nombre"),
                             rs.getString("email"),
-                            rs.getString("rol")
+                            rs.getString("rol"),
+                            rs.getString("foto")
                     ),
                     email, passwd
             );
@@ -37,12 +38,13 @@ public class AuthRepository {
     public UsuarioSesion buscarPorEmail(String email) {
         try {
             return db.queryForObject(
-                    "SELECT id, nombre, email, rol FROM usuario WHERE email = ?",
+                    "SELECT id, nombre, email, rol, foto FROM usuario WHERE email = ?",
                     (rs, fila) -> new UsuarioSesion(
                             rs.getInt("id"),
                             rs.getString("nombre"),
                             rs.getString("email"),
-                            rs.getString("rol")
+                            rs.getString("rol"),
+                            rs.getString("foto")
                     ),
                     email
             );
@@ -62,7 +64,7 @@ public class AuthRepository {
     public UsuarioSesion buscarPorToken(String token) {
         try {
             return db.queryForObject("""
-                    SELECT u.id, u.nombre, u.email, u.rol
+                    SELECT u.id, u.nombre, u.email, u.rol, u.foto
                     FROM sesion_token st
                     JOIN usuario u ON u.id = st.usuario_id
                     WHERE st.token = ?
@@ -71,13 +73,51 @@ public class AuthRepository {
                             rs.getInt("id"),
                             rs.getString("nombre"),
                             rs.getString("email"),
-                            rs.getString("rol")
+                            rs.getString("rol"),
+                            rs.getString("foto")
                     ),
                     token
             );
         } catch (EmptyResultDataAccessException e) {
             return null;
         }
+    }
+
+    /** Perfil completo con contadores públicos del usuario (nunca incluye la contraseña). */
+    public Map<String, Object> perfilPorId(int id) {
+        List<Map<String, Object>> lista = db.queryForList("""
+                SELECT u.id, u.nombre, u.email, u.rol, u.foto, u.resueltos,
+                       (SELECT COUNT(*) FROM reporte r WHERE r.usuario_id = u.id) AS reportes,
+                       (SELECT COUNT(*) FROM ticket t WHERE t.usuario_id = u.id) AS tickets,
+                       (SELECT COUNT(*) FROM resenia re WHERE re.usuario_id = u.id) AS resenas
+                FROM usuario u
+                WHERE u.id = ?
+                """, id);
+        return lista.isEmpty() ? null : lista.get(0);
+    }
+
+    /** Datos internos necesarios para validar un cambio de contraseña o conservar la foto. */
+    public Map<String, Object> credencialesPorId(int id) {
+        List<Map<String, Object>> lista = db.queryForList(
+                "SELECT passwd, foto FROM usuario WHERE id = ?", id);
+        return lista.isEmpty() ? null : lista.get(0);
+    }
+
+    public boolean emailEnUso(String email, int exceptoId) {
+        Integer total = db.queryForObject(
+                "SELECT COUNT(*) FROM usuario WHERE email = ? AND id <> ?",
+                Integer.class, email, exceptoId);
+        return total != null && total > 0;
+    }
+
+    public int actualizarPerfil(int id, String nombre, String email, String foto) {
+        return db.update("UPDATE usuario SET nombre = ?, email = ?, foto = ? WHERE id = ?",
+                nombre, email, foto, id);
+    }
+
+    public int actualizarPerfilConPassword(int id, String nombre, String email, String foto, String passwd) {
+        return db.update("UPDATE usuario SET nombre = ?, email = ?, foto = ?, passwd = ? WHERE id = ?",
+                nombre, email, foto, passwd, id);
     }
 
     public List<Map<String, Object>> listarUsuarios() {

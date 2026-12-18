@@ -16,6 +16,7 @@ Web de cine para comprar entradas y elegir butacas. Frontend en HTML/CSS/JS, bac
 - En el carrito puede elegir la sala, la fecha y la hora entre las sesiones existentes de esa película; los desplegables se actualizan según la selección.
 - Puede elegir tipo de butaca: Aleatoria (más barata, asignación automática) o Elegida (selecciona butacas en el mapa).
 - Solo se pueden seleccionar butacas libres en esa sesión.
+- Cualquier cambio en la sala, fecha, hora, cantidad o tipo de butaca invalida las butacas confirmadas: hay que volver a seleccionarlas antes de pagar, nunca se reutiliza una selección antigua.
 - La cantidad máxima de entradas se limita a las butacas libres restantes de la sala/sesión.
 - Se evita la compra doble de la misma butaca con transacción + bloqueo pesimista (`FOR UPDATE`) y la restricción única `(sesion_id, butaca_id)`.
 
@@ -74,7 +75,7 @@ Añade el rol `SUPPORTER`, la columna `usuario.resueltos` (contador de reportes 
 - **Contacto**: formulario compacto que cabe entero en pantalla (1440×900). Si hay sesión iniciada, rellena automáticamente **nombre y email originales** de la cuenta con un aviso que indica que son los originales y que se pueden modificar; al enviar o cerrar sesión se limpia lo que no haya cambiado el usuario.
 - **Cabecera**: el logo se muestra normal, sin filtro `drop-shadow` ni brillo al pasar el ratón.
 - **Avisos**: los resultados (éxito o error) se muestran con notificaciones Simple Notify; las confirmaciones antes de actuar usan SweetAlert.
-- **Diseño**: la versión de los recursos (`?v=ui-23`) se actualiza para forzar la recarga de CSS/JS tras los cambios.
+- **Diseño**: la versión de los recursos (`?v=ui-24`) se actualiza para forzar la recarga de CSS/JS tras los cambios.
 
 ## Endpoints principales
 - `GET /panel` (redirige a `/panel/`), `GET /panel/` (panel independiente) y `GET /` (web principal); el backend sirve los recursos estáticos del frontend (`styles.css`, `script.js`, `panel/`, `imagenes/`, `Testing/` y `Librerias/`)

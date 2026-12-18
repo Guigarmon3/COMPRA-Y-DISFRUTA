@@ -26,6 +26,18 @@ EXECUTE stmt_resueltos;
 DEALLOCATE PREPARE stmt_resueltos;
 
 -- ------------------------------------------------------------
+-- 1c. Foto de perfil del usuario (data URL de imagen, idempotente)
+-- ------------------------------------------------------------
+SET @col_foto := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'usuario' AND COLUMN_NAME = 'foto');
+SET @sql_foto := IF(@col_foto = 0,
+  'ALTER TABLE usuario ADD COLUMN foto MEDIUMTEXT NULL DEFAULT NULL AFTER resueltos',
+  'SELECT 1');
+PREPARE stmt_foto FROM @sql_foto;
+EXECUTE stmt_foto;
+DEALLOCATE PREPARE stmt_foto;
+
+-- ------------------------------------------------------------
 -- 2. Tokens de sesión (autenticación con Bearer token)
 -- ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS sesion_token (

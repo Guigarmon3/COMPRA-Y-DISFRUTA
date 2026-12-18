@@ -72,6 +72,28 @@ public class ReporteRepository {
                 """);
     }
 
+    /** Reportes enviados por un usuario concreto (para su perfil). */
+    public List<Map<String, Object>> listarPorUsuario(int usuarioId) {
+        return db.queryForList("""
+                SELECT r.id, r.usuario_id,
+                       COALESCE(u.nombre, r.contacto_nombre, 'Anónimo') AS solicitante_nombre,
+                       COALESCE(u.email, r.contacto_email, '') AS solicitante_email,
+                       r.contacto_nombre, r.contacto_email,
+                       r.tipo, r.asunto, r.descripcion, r.estado,
+                       r.responsable_id, resp.nombre AS responsable_nombre,
+                       DATE_FORMAT(r.fecha_creacion, '%Y-%m-%dT%H:%i:%s') AS fecha_creacion,
+                       DATE_FORMAT(r.fecha_actualizacion, '%Y-%m-%dT%H:%i:%s') AS fecha_actualizacion,
+                       CASE WHEN r.estado IN ('RESUELTO', 'DESESTIMADO')
+                            THEN DATE_FORMAT(DATE_ADD(r.fecha_actualizacion, INTERVAL 5 DAY), '%Y-%m-%dT%H:%i:%s')
+                            ELSE NULL END AS fecha_borrado
+                FROM reporte r
+                LEFT JOIN usuario u ON u.id = r.usuario_id
+                LEFT JOIN usuario resp ON resp.id = r.responsable_id
+                WHERE r.usuario_id = ?
+                ORDER BY r.fecha_creacion DESC, r.id DESC
+                """, usuarioId);
+    }
+
     public Map<String, Object> buscarPorId(int id) {
         List<Map<String, Object>> lista = db.queryForList("""
                 SELECT r.id, r.usuario_id,
@@ -96,6 +118,7 @@ public class ReporteRepository {
     public List<Map<String, Object>> historial(int reporteId) {
         return db.queryForList("""
                 SELECT h.id, h.reporte_id, h.usuario_id, u.nombre AS usuario_nombre,
+                       u.rol AS usuario_rol,
                        h.accion, h.detalle,
                        DATE_FORMAT(h.fecha, '%Y-%m-%dT%H:%i:%s') AS fecha
                 FROM reporte_historial h

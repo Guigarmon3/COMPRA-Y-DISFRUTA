@@ -42,6 +42,70 @@ public class ReporteService {
         return salida;
     }
 
+    // ---------- Reportes vistos por su propio autor (perfil de cliente) ----------
+
+    public List<Map<String, Object>> listarMios(String authHeader) {
+        UsuarioSesion usuario = auth.requerirUsuario(authHeader);
+        repo.purgarCerrados(DIAS_RETENCION);
+        List<Map<String, Object>> salida = new ArrayList<>();
+        for (Map<String, Object> fila : repo.listarPorUsuario(usuario.id)) {
+            salida.add(enriquecerParaCliente(fila));
+        }
+        return salida;
+    }
+
+    @Transactional
+    public Map<String, Object> agregarMensajeUsuario(String authHeader, int id, String texto) {
+        UsuarioSesion usuario = auth.requerirUsuario(authHeader);
+        Map<String, Object> r = exigirReporte(id);
+        Object propietario = r.get("usuario_id");
+        if (propietario == null || ((Number) propietario).intValue() != usuario.id) {
+            throw new ApiException(403, "Solo puedes escribir mensajes en tus propios reportes");
+        }
+        if (esFinal(String.valueOf(r.get("estado")))) {
+            throw new ApiException(409, "El reporte ya está cerrado y no admite más mensajes");
+        }
+        String limpio = validarTexto(texto, 2, 2000, "El mensaje debe tener entre 2 y 2000 caracteres");
+        repo.agregarHistorial(id, usuario.id, "MENSAJE", limpio);
+        repo.tocar(id);
+        Map<String, Object> salida = new LinkedHashMap<>();
+        salida.put("ok", true);
+        salida.put("mensaje", "Mensaje añadido al reporte");
+        salida.put("reporte", enriquecerParaCliente(exigirReporte(id)));
+        return salida;
+    }
+
+    /**
+     * Vista del reporte para su autor: incluye el hilo con las respuestas del
+     * staff y sus propios mensajes, pero nunca las sugerencias internas.
+     */
+    private Map<String, Object> enriquecerParaCliente(Map<String, Object> fila) {
+        Map<String, Object> r = new LinkedHashMap<>(fila);
+        int id = ((Number) r.get("id")).intValue();
+        String estado = String.valueOf(r.get("estado"));
+        boolean finalizado = esFinal(estado);
+        List<Map<String, Object>> historial = new ArrayList<>();
+        for (Map<String, Object> h : repo.historial(id)) {
+            String accion = String.valueOf(h.get("accion"));
+            if ("SUGERENCIA".equals(accion) || "DELEGADO".equals(accion)) continue;
+            Map<String, Object> copia = new LinkedHashMap<>(h);
+            if ("ASUMIDO".equals(accion)) {
+                copia.put("detalle", "El equipo ha comenzado a revisar tu reporte.");
+            }
+            historial.add(copia);
+        }
+        r.put("historial", historial);
+        r.put("puede_escribir", !finalizado);
+        r.put("sugerencias", new ArrayList<>());
+        r.put("puede_ver_sugerencias", false);
+        r.put("es_responsable", false);
+        r.put("puede_asumir", false);
+        r.put("puede_sugerir", false);
+        r.put("puede_responder", false);
+        r.put("puede_resolver", false);
+        return r;
+    }
+
     public Map<String, Object> obtener(String authHeader, int id) {
         UsuarioSesion usuario = auth.requerirStaff(authHeader);
         repo.purgarCerrados(DIAS_RETENCION);

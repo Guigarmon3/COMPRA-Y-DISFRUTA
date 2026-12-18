@@ -36,6 +36,7 @@ CREATE TABLE usuario (
   passwd varchar(100) NOT NULL,
   rol enum('ADMIN','SUPPORTER','CLIENTE') NOT NULL DEFAULT 'CLIENTE',
   resueltos int NOT NULL DEFAULT 0,
+  foto mediumtext DEFAULT NULL,
   PRIMARY KEY (id),
   UNIQUE KEY email (email)
 );

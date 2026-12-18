@@ -38,6 +38,19 @@ public class AuthController {
         return Map.of("ok", true, "usuario", usuario);
     }
 
+    // Perfil del usuario autenticado: datos, contadores y edición (nombre, email, foto y contraseña)
+    @GetMapping("/api/perfil")
+    public Map<String, Object> perfil(@RequestHeader(value = "Authorization", required = false) String authHeader) {
+        return auth.perfil(authHeader);
+    }
+
+    @PutMapping("/api/perfil")
+    public Map<String, Object> actualizarPerfil(
+            @RequestBody(required = false) Map<String, Object> body,
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+        return auth.actualizarPerfil(authHeader, body);
+    }
+
     // Listado de usuarios para el staff (Supporter en solo lectura, Admin puede cambiar roles)
     @GetMapping("/api/usuarios")
     public List<Map<String, Object>> usuarios(@RequestHeader(value = "Authorization", required = false) String authHeader) {

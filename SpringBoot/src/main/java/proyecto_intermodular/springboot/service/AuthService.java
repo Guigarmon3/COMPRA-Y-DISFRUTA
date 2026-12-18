@@ -1,12 +1,15 @@
 package proyecto_intermodular.springboot.service;
 
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import proyecto_intermodular.springboot.Modal.UsuarioSesion;
 import proyecto_intermodular.springboot.error.ApiException;
 import proyecto_intermodular.springboot.repository.AuthRepository;
 
+import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -84,6 +87,141 @@ public class AuthService {
 
     public static boolean esStaff(UsuarioSesion u) {
         return u != null && ("ADMIN".equals(u.rol) || "SUPPORTER".equals(u.rol));
+    }
+
+    // ---------- Perfil del usuario autenticado ----------
+
+    public Map<String, Object> perfil(String authHeader) {
+        UsuarioSesion usuario = requerirUsuario(authHeader);
+        Map<String, Object> perfil = repo.perfilPorId(usuario.id);
+        if (perfil == null) {
+            throw new ApiException(404, "Usuario no encontrado");
+        }
+        Map<String, Object> respuesta = new LinkedHashMap<>();
+        respuesta.put("ok", true);
+        respuesta.put("usuario", perfil);
+        return respuesta;
+    }
+
+    public Map<String, Object> actualizarPerfil(String authHeader, Map<String, Object> body) {
+        UsuarioSesion usuario = requerirUsuario(authHeader);
+        if (body == null || body.isEmpty()) {
+            throw new ApiException(400, "No se han enviado datos para actualizar el perfil");
+        }
+        Map<String, Object> interno = repo.credencialesPorId(usuario.id);
+        Map<String, Object> actual = repo.perfilPorId(usuario.id);
+        if (interno == null || actual == null) {
+            throw new ApiException(404, "Usuario no encontrado");
+        }
+
+        String nombreActual = texto(actual.get("nombre")).trim();
+        String emailActual = texto(actual.get("email")).trim();
+        String nombre = body.containsKey("nombre") ? texto(body.get("nombre")).trim() : nombreActual;
+        String email = body.containsKey("email") ? texto(body.get("email")).trim() : emailActual;
+
+        if (nombre.isEmpty() || email.isEmpty()) {
+            throw new ApiException(400, "El nombre y el email son obligatorios");
+        }
+        if (nombre.length() > 100 || email.length() > 100) {
+            throw new ApiException(400, "El nombre y el email no pueden superar los 100 caracteres");
+        }
+        if (!email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
+            throw new ApiException(400, "El email no tiene un formato válido");
+        }
+        if (repo.emailEnUso(email, usuario.id)) {
+            throw new ApiException(409, "Ya existe una cuenta con ese email");
+        }
+
+        String foto;
+        if (body.containsKey("foto")) {
+            foto = normalizarFoto(body.get("foto"));
+        } else {
+            Object fotoActual = interno.get("foto");
+            foto = fotoActual == null ? null : String.valueOf(fotoActual);
+        }
+
+        String nuevaPass = null;
+        if (body.containsKey("passwd") || body.containsKey("password")) {
+            Object valorPass = body.containsKey("passwd") ? body.get("passwd") : body.get("password");
+            String candidata = texto(valorPass);
+            if (!candidata.isEmpty()) {
+                String passActual = texto(body.get("passwd_actual"));
+                if (passActual.isEmpty()) {
+                    throw new ApiException(400, "Indica tu contraseña actual para cambiarla");
+                }
+                String guardada = texto(interno.get("passwd"));
+                if (!guardada.equals(passActual)) {
+                    throw new ApiException(400, "La contraseña actual no es correcta");
+                }
+                if (candidata.length() < 6 || candidata.length() > 100) {
+                    throw new ApiException(400, "La nueva contraseña debe tener entre 6 y 100 caracteres");
+                }
+                nuevaPass = candidata;
+            }
+        }
+
+        try {
+            if (nuevaPass == null) {
+                repo.actualizarPerfil(usuario.id, nombre, email, foto);
+            } else {
+                repo.actualizarPerfilConPassword(usuario.id, nombre, email, foto, nuevaPass);
+            }
+        } catch (DuplicateKeyException e) {
+            throw new ApiException(409, "Ya existe una cuenta con ese email");
+        }
+
+        Map<String, Object> respuesta = new LinkedHashMap<>();
+        respuesta.put("ok", true);
+        respuesta.put("mensaje", "Perfil actualizado correctamente");
+        respuesta.put("usuario", repo.perfilPorId(usuario.id));
+        return respuesta;
+    }
+
+    private static final int MAX_FOTO_BYTES = 2 * 1024 * 1024;
+    private static final String[] PREFIJOS_FOTO = {
+            "data:image/jpeg;base64,",
+            "data:image/jpg;base64,",
+            "data:image/png;base64,",
+            "data:image/webp;base64,",
+            "data:image/gif;base64,"
+    };
+
+    private static String normalizarFoto(Object valor) {
+        if (valor == null) return null;
+        String texto = String.valueOf(valor).trim();
+        if (texto.isEmpty()) return null;
+        String minusculas = texto.toLowerCase(Locale.ROOT);
+        String prefijo = null;
+        for (String candidato : PREFIJOS_FOTO) {
+            if (minusculas.startsWith(candidato)) {
+                prefijo = candidato;
+                break;
+            }
+        }
+        if (prefijo == null) {
+            throw new ApiException(400, "La foto de perfil debe ser una imagen válida (JPG, PNG, WEBP o GIF)");
+        }
+        String base64 = texto.substring(prefijo.length()).replaceAll("\\s+", "");
+        if (base64.isEmpty()) {
+            throw new ApiException(400, "La foto de perfil está vacía");
+        }
+        byte[] bytes;
+        try {
+            bytes = Base64.getDecoder().decode(base64);
+        } catch (IllegalArgumentException e) {
+            throw new ApiException(400, "La foto de perfil no se pudo leer");
+        }
+        if (bytes.length == 0) {
+            throw new ApiException(400, "La foto de perfil está vacía");
+        }
+        if (bytes.length > MAX_FOTO_BYTES) {
+            throw new ApiException(400, "La foto de perfil no puede superar los 2 MB");
+        }
+        return texto;
+    }
+
+    private static String texto(Object dato) {
+        return dato == null ? "" : String.valueOf(dato);
     }
 
     public List<Map<String, Object>> listarUsuarios(String authHeader) {
