@@ -8,7 +8,8 @@ Web de cine para comprar entradas y elegir butacas. Frontend en HTML/CSS/JS, bac
    mysql -u root -p < schema.sql
    ```
 2. Arrancar el backend desde la carpeta `SpringBoot/` (puerto `8080`, conexión a `localhost:3306/Compra_Y_Disfruta`).
-3. Abrir `index.html` en el navegador.
+3. Abrir la web principal en `http://localhost:8080/` (el backend sirve también el frontend) o abrir `index.html` directamente en el navegador.
+4. El panel de gestión independiente está en `http://localhost:8080/panel/` (también se puede abrir `panel/index.html`).
 
 ## Compra de entradas y butacas
 - El usuario inicia sesión y crea un carrito con entradas para una película.
@@ -53,7 +54,8 @@ Añade el rol `SUPPORTER`, la columna `usuario.resueltos` (contador de reportes 
 - Confirmaciones con SweetAlert (estilo oscuro) en las acciones sensibles: cerrar sesión, enviar un mensaje de contacto y publicar o editar una reseña.
 
 ## Panel de staff (Admin Panel / Work Panel)
-- `ADMIN` ve **Admin Panel** con las pestañas Reportes, Tickets, Usuarios, Catálogo y **Debug**; `SUPPORTER` ve **Work Panel** con Reportes, Tickets y Usuarios en modo solo lectura (sin Catálogo, sin Debug y sin acciones de administración).
+- **Panel independiente (`/panel/`)**: página completa dedicada solo al panel, con su propio login para personal. Acepta únicamente cuentas `ADMIN` o `SUPPORTER` (una cuenta `CLIENTE` se rechaza y no se guarda la sesión). Pide siempre correo y contraseña al entrar, aunque exista una sesión guardada en el navegador: descarta la sesión anterior al cargar, no rellena cuentas guardadas y bloquea el autocompletado de credenciales. Mantiene las pestañas Reportes, Tickets, Usuarios, Catálogo y Debug, además de la lista de salas editables y el catálogo de películas. `SUPPORTER` entra en modo Work Panel (sin Catálogo/Debug y con Usuarios en solo lectura). El botón **Admin Panel / Work Panel** de la web original sigue abriendo el modal de siempre, que incluye el enlace **Abrir panel completo ↗** hacia `/panel/`.
+- **Web original**: `ADMIN` ve **Admin Panel** con las pestañas Reportes, Tickets, Usuarios, Catálogo y **Debug**; `SUPPORTER` ve **Work Panel** con Reportes, Tickets y Usuarios en modo solo lectura (sin Catálogo, sin Debug y sin acciones de administración).
 - **Reportes**: cabecera fija al hacer scroll y tarjetas en cuadrícula de 4 por fila. Al pulsar una tarjeta se abre la vista previa en grande a la derecha y la lista pasa a 1 por fila; se cierra con **Cerrar vista previa** (o al cambiar de filtro). Filtros *Pendientes*, *En curso* (míos / de otros), *Resueltos* y *Desestimados* con contador. Acciones: leer el detalle, responder, asumir, resolver, desestimar, delegar (vuelve a Pendientes) y sugerencias (solo si hay responsable, visibles para el responsable y admin; no cambian el responsable). Solo el responsable o un admin pueden resolver, desestimar o delegar. Todo queda en el historial del reporte.
 - **Retención de reportes cerrados**: los reportes `RESUELTO` y `DESESTIMADO` indican en la tarjeta y en el detalle la fecha en que se borrarán (5 días después de cerrarse). En Resueltos y Desestimados se muestra un aviso de que se borran automáticamente a los 5 días. El backend lo hace de verdad: `fecha_borrado = fecha_actualizacion + 5 días`, purga al listar/consultar y cada hora mediante tarea programada, y el borrado arrastra en cascada historial y sugerencias.
 - **Contador de resueltos**: cada miembro del staff tiene `resueltos` (se muestra en Usuarios y en la franja «Resueltos por persona», visible si eres staff o si tienes resueltos). Suma 1 al resolver un reporte (para quien lo resuelve) y no suma al desestimar ni al repetir la acción.
@@ -72,9 +74,10 @@ Añade el rol `SUPPORTER`, la columna `usuario.resueltos` (contador de reportes 
 - **Contacto**: formulario compacto que cabe entero en pantalla (1440×900). Si hay sesión iniciada, rellena automáticamente **nombre y email originales** de la cuenta con un aviso que indica que son los originales y que se pueden modificar; al enviar o cerrar sesión se limpia lo que no haya cambiado el usuario.
 - **Cabecera**: el logo se muestra normal, sin filtro `drop-shadow` ni brillo al pasar el ratón.
 - **Avisos**: los resultados (éxito o error) se muestran con notificaciones Simple Notify; las confirmaciones antes de actuar usan SweetAlert.
-- **Diseño**: la versión de los recursos (`?v=ui-14`) se actualiza para forzar la recarga de CSS/JS tras los cambios.
+- **Diseño**: la versión de los recursos (`?v=ui-23`) se actualiza para forzar la recarga de CSS/JS tras los cambios.
 
 ## Endpoints principales
+- `GET /panel` (redirige a `/panel/`), `GET /panel/` (panel independiente) y `GET /` (web principal); el backend sirve los recursos estáticos del frontend (`styles.css`, `script.js`, `panel/`, `imagenes/`, `Testing/` y `Librerias/`)
 - `GET /api/Peliculas`, `GET /api/Salas`
 - `GET /api/getsesiones/{idPelicula}`
 - `GET /api/getIdSesion/{nombrePelicula}`
@@ -139,3 +142,4 @@ El panel (`Admin Panel` / `Work Panel`) ya tiene pestañas reales de Reportes, T
 - [x] Borrado automático real de reportes cerrados a los 5 días y contador `resueltos` en backend
 - [x] Tickets: filtros por nombre, correo, fecha, película, sala, tipo de sala, selección y cuenta
 - [x] Crear usuario con rol desde el panel (solo admin) y pestaña Debug separada con más pruebas
+- [x] Panel independiente a página completa en `/panel/` con login propio para ADMIN/SUPPORTER y enlace desde el modal original

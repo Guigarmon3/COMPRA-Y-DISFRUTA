@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Panel de gestión de Taquik para administradores y soporte.">
+    <meta name="theme-color" content="#0f172a">
+    <title>Panel de gestión · Taquik</title>
+    <link rel="icon" href="../imagenes/Logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../styles.css?v=ui-23">
+    <link rel="stylesheet" href="../Testing/testis.css?v=ui-23">
+    <link rel="stylesheet" href="panel.css?v=ui-23">
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/simple-notify/dist/simple-notify.css" />
+    <script defer src="https://cdn.jsdelivr.net/npm/simple-notify/dist/simple-notify.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.25/dist/sweetalert2.all.min.js"></script>
+    <script defer src="../Librerias/notify.js?v=ui-23"></script>
+    <script defer src="panel.js?v=ui-23"></script>
+</head>
+<body class="panel-body">
+    <a class="skip-link" href="#panel-main">Saltar al contenido</a>
+
+    <!-- Carga inicial -->
+    <div id="panel-cargando" class="panel-cargando" role="status" aria-live="polite">
+        <img src="../imagenes/Logo.png" alt="Taquik">
+        <p>Cargando panel...</p>
+    </div>
+
+    <!-- Acceso para staff -->
+    <div id="panel-auth" class="panel-auth" hidden>
+        <div class="panel-auth-card">
+            <a href="../index.html" class="panel-auth-logo" aria-label="Taquik, ir a la web principal">
+                <img src="../imagenes/Logo.png" alt="Taquik">
+            </a>
+            <p class="panel-auth-etiqueta">Taquik · Panel de gestión</p>
+            <h1>Acceso reservado al personal</h1>
+            <p class="panel-auth-texto">
+                Entra con tu cuenta de <strong>Administrador</strong> o <strong>Supporter</strong>
+                para gestionar reportes, tickets, usuarios y el catálogo del cine.
+            </p>
+
+            <p id="panel-auth-aviso" class="admin-rol-nota" hidden></p>
+
+            <form id="form-login-panel" class="panel-auth-form" autocomplete="off" novalidate>
+                <div class="panel-field">
+                    <label for="panel-login-email">Email</label>
+                    <input type="email" id="panel-login-email" name="panel_login_email" autocomplete="off"
+                           autocapitalize="none" spellcheck="false" readonly data-lpignore="true" data-1p-ignore="true"
+                           placeholder="tu@email.com" required>
+                </div>
+                <div class="panel-field">
+                    <label for="panel-login-passwd">Contraseña</label>
+                    <input type="password" id="panel-login-passwd" name="panel_login_passwd" autocomplete="new-password"
+                           readonly data-lpignore="true" data-1p-ignore="true"
+                           placeholder="Tu contraseña" required>
+                </div>
+                <p class="panel-auth-mensaje" id="panel-login-mensaje" role="alert"></p>
+                <button type="submit" class="btn-admin-principal panel-auth-submit" id="btn-panel-login">
+                    Entrar al panel
+                </button>
+            </form>
+
+            <p class="panel-auth-nota">
+                ¿No tienes cuenta de personal? Pide a un administrador que te asigne el rol
+                Supporter o Administrador desde la pestaña <strong>Usuarios</strong>.
+            </p>
+            <a href="../index.html" class="panel-auth-volver">&larr; Volver a la web principal</a>
+        </div>
+    </div>
+
+    <!-- Aplicación del panel -->
+    <div id="panel-app" class="panel-shell" hidden>
+        <aside class="panel-sidebar" aria-label="Navegación del panel">
+            <a href="../index.html" class="panel-brand" aria-label="Taquik, ir a la web principal">
+                <img src="../imagenes/Logo.png" alt="Taquik">
+                <span class="panel-brand-texto">
+                    <strong>Taquik</strong>
+                    <small id="panel-brand-sub">Panel de gestión</small>
+                </span>
+            </a>
+
+            <div class="panel-user">
+                <span class="panel-user-avatar" id="panel-user-avatar" aria-hidden="true">T</span>
+                <div class="panel-user-datos">
+                    <strong id="panel-user-nombre">—</strong>
+                    <span id="panel-user-email">—</span>
+                    <span class="chip" id="panel-user-rol">—</span>
+                </div>
+            </div>
+
+            <div class="admin-tabs panel-nav" role="tablist" aria-label="Secciones del panel">
+                <button type="button" class="admin-tab" data-tab="reportes" role="tab">Reportes</button>
+                <button type="button" class="admin-tab" data-tab="tickets" role="tab">Tickets</button>
+                <button type="button" class="admin-tab" data-tab="usuarios" role="tab">Usuarios</button>
+                <button type="button" class="admin-tab" data-tab="catalogo" id="panel-tab-catalogo" data-solo-admin role="tab">Catálogo</button>
+                <button type="button" class="admin-tab" data-tab="debug" id="panel-tab-debug" data-solo-admin role="tab">Debug</button>
+            </div>
+
+            <div class="panel-sidebar-pie">
+                <a href="../index.html" class="btn-admin-secundario panel-sidebar-btn">Ver web principal</a>
+                <button type="button" class="btn-admin-peligro panel-sidebar-btn" id="btn-panel-salir">Cerrar sesión</button>
+            </div>
+        </aside>
+
+        <div class="panel-main-wrap">
+            <header class="panel-topbar">
+                <div>
+                    <p class="seccion-etiqueta">Gestión interna</p>
+                    <h1 id="panel-titulo">Admin Panel</h1>
+                </div>
+                <div class="panel-topbar-derecha">
+                    <p class="admin-rol-nota panel-rol-nota" id="panel-rol-nota" hidden>
+                        Modo Supporter: puedes consultar todo, atender reportes, procesar devoluciones
+                        y gestionar tickets. El catálogo, las salas y los usuarios son de solo lectura.
+                    </p>
+                </div>
+            </header>
+
+            <main id="panel-main" class="panel-content">
+                <!-- Reportes -->
+                <section class="admin-panel" id="admin-panel-reportes" role="tabpanel">
+                    <div class="reportes-cabecera">
+                        <div>
+                            <h3>Reportes y sugerencias</h3>
+                            <p class="admin-panel-intro">Atiende los mensajes de contacto: asígnalos, responde, resuelve, desestima o delégalos de vuelta a Pendientes.</p>
+                        </div>
+                        <button type="button" class="btn-admin-secundario" data-accion="actualizar-reportes">Actualizar</button>
+                    </div>
+                    <div class="reportes-layout" id="reportes-layout">
+                        <div class="reportes-lado">
+                            <div class="reportes-filtros" role="tablist" aria-label="Filtrar reportes">
+                                <button type="button" class="filtro-reporte" data-filtro="pendientes">Pendientes <span class="filtro-cuenta" data-cuenta="pendientes">0</span></button>
+                                <button type="button" class="filtro-reporte" data-filtro="mios">En curso (míos) <span class="filtro-cuenta" data-cuenta="mios">0</span></button>
+                                <button type="button" class="filtro-reporte" data-filtro="otros">En curso (otros) <span class="filtro-cuenta" data-cuenta="otros">0</span></button>
+                                <button type="button" class="filtro-reporte" data-filtro="resueltos">Resueltos <span class="filtro-cuenta" data-cuenta="resueltos">0</span></button>
+                                <button type="button" class="filtro-reporte" data-filtro="desestimados">Desestimados <span class="filtro-cuenta" data-cuenta="desestimados">0</span></button>
+                            </div>
+                            <p class="reportes-aviso" id="reportes-aviso" role="status" hidden></p>
+                            <div id="reportes-lista" class="reportes-lista"></div>
+                            <div class="reportes-resueltos" id="reportes-resueltos">
+                                <p class="reportes-resueltos-titulo">Resueltos por persona</p>
+                                <div id="reportes-resueltos-por-persona" class="reportes-resueltos-lista"></div>
+                            </div>
+                        </div>
+                        <aside id="reporte-detalle" class="reporte-detalle" aria-label="Vista previa del reporte" hidden>
+                            <div class="reporte-detalle-barra">
+                                <span class="reporte-detalle-etiqueta">Vista previa</span>
+                                <button type="button" class="btn-admin-secundario" id="btn-cerrar-detalle-reporte" data-accion="cerrar-detalle-reporte">Cerrar vista previa</button>
+                            </div>
+                            <div id="reporte-detalle-cuerpo"></div>
+                        </aside>
+                    </div>
+                </section>
+
+                <!-- Tickets -->
+                <section class="admin-panel" id="admin-panel-tickets" role="tabpanel" hidden>
+                    <div class="reportes-cabecera">
+                        <div>
+                            <h3>Tickets y devoluciones</h3>
+                            <p class="admin-panel-intro">Consulta todas las entradas emitidas y procesa devoluciones: la butaca queda libre y el ticket se elimina.</p>
+                        </div>
+                        <button type="button" class="btn-admin-secundario" data-accion="actualizar-tickets">Actualizar</button>
+                    </div>
+                    <div class="tickets-filtros" id="tickets-filtros">
+                        <input type="search" id="tickets-filtro-nombre" class="tickets-filtro" placeholder="Nombre del cliente" aria-label="Filtrar por nombre de cliente">
+                        <input type="search" id="tickets-filtro-email" class="tickets-filtro" placeholder="Correo electrónico" aria-label="Filtrar por correo electrónico">
+                        <select id="tickets-filtro-pelicula" class="tickets-filtro" aria-label="Filtrar por película">
+                            <option value="">Todas las películas</option>
+                        </select>
+                        <select id="tickets-filtro-sala" class="tickets-filtro" aria-label="Filtrar por sala">
+                            <option value="">Todas las salas</option>
+                        </select>
+                        <select id="tickets-filtro-tipo" class="tickets-filtro" aria-label="Filtrar por tipo de sala">
+                            <option value="">Todos los tipos de sala</option>
+                        </select>
+                        <select id="tickets-filtro-seleccion" class="tickets-filtro" aria-label="Filtrar por tipo de butaca">
+                            <option value="">Butaca: todas</option>
+                            <option value="Aleatoria">Aleatoria</option>
+                            <option value="Elegida">Elegida</option>
+                        </select>
+                        <input type="date" id="tickets-filtro-fecha" class="tickets-filtro" aria-label="Filtrar por fecha de sesión">
+                        <select id="tickets-filtro-cuenta" class="tickets-filtro" aria-label="Filtrar por cuenta">
+                            <option value="">Todas las cuentas</option>
+                            <option value="con">Con cuenta</option>
+                            <option value="invitado">Sin cuenta (invitado)</option>
+                        </select>
+                        <button type="button" class="btn-admin-secundario" id="btn-limpiar-filtros-tickets" data-accion="limpiar-filtros-tickets">Limpiar filtros</button>
+                        <span class="tickets-filtro-resultado" id="tickets-filtro-resultado" role="status" aria-live="polite"></span>
+                    </div>
+                    <div id="admin-tickets-lista" class="admin-tickets-lista"></div>
+                </section>
+
+                <!-- Usuarios -->
+                <section class="admin-panel" id="admin-panel-usuarios" role="tabpanel" hidden>
+                    <div class="reportes-cabecera">
+                        <div>
+                            <h3>Usuarios</h3>
+                            <p class="admin-panel-intro" id="admin-usuarios-intro">Consulta los usuarios registrados y gestiona su rol.</p>
+                        </div>
+                        <button type="button" class="btn-admin-secundario" data-accion="actualizar-usuarios">Actualizar</button>
+                    </div>
+                    <details class="menu-admin" id="admin-crear-usuario" data-solo-admin open>
+                        <summary>Crear usuario</summary>
+                        <div class="menu-admin-grid">
+                            <div class="menu-admin-card">
+                                <h3>Nuevo usuario</h3>
+                                <input type="text" id="admin-register-nombre" placeholder="Nombre" maxlength="100" required>
+                                <input type="email" id="admin-register-email" placeholder="Email" maxlength="100" required>
+                                <input type="text" id="admin-register-passwd" placeholder="Contraseña" maxlength="100" required>
+                                <select id="admin-register-rol" aria-label="Rol del nuevo usuario">
+                                    <option value="CLIENTE" selected>Cliente</option>
+                                    <option value="SUPPORTER">Supporter (Work Panel)</option>
+                                    <option value="ADMIN">Administrador (Admin Panel)</option>
+                                </select>
+                                <button type="button" data-accion="crear-usuario">Crear usuario</button>
+                            </div>
+                        </div>
+                    </details>
+                    <div id="admin-usuarios-lista" class="admin-usuarios-lista"></div>
+                </section>
+
+                <!-- Catálogo -->
+                <section class="admin-panel" id="admin-panel-catalogo" role="tabpanel" hidden>
+                    <div class="reportes-cabecera">
+                        <div>
+                            <h3>Catálogo, salas y sesiones</h3>
+                            <p class="admin-panel-intro">Crea películas, salas y sesiones, y gestiona los tipos de sala existentes.</p>
+                        </div>
+                        <button type="button" class="btn-admin-secundario" data-accion="actualizar-catalogo">Actualizar catálogo</button>
+                    </div>
+
+                    <div class="menu-admin-grid panel-catalogo-grid">
+                        <div class="menu-admin-card">
+                            <h3>Crear película</h3>
+                            <input type="text" id="CreEventoNombre" placeholder="Nombre de la película">
+                            <select name="Categorias" id="CreEventoCategoria" aria-label="Género"></select>
+                            <input type="url" placeholder="URL del cartel" id="CreEventoImagen">
+                            <input type="number" id="CreEventoDuracion" min="1" placeholder="Duración en minutos">
+                            <textarea id="CreEventoResumen" placeholder="Resumen"></textarea>
+                            <button type="button" data-accion="crear-evento">Crear película</button>
+                        </div>
+                        <div class="menu-admin-card">
+                            <h3>Crear sala</h3>
+                            <input type="text" id="CreSalaNombre" placeholder="Nombre de la sala">
+                            <input type="number" step="0.01" min="0" max="999.99" id="CreSalaPreAleatorio" placeholder="Precio butaca aleatoria">
+                            <input type="number" step="0.01" min="0" max="999.99" id="CreSalaPreElegida" placeholder="Precio butaca elegida">
+                            <textarea id="CreSalaResumen" placeholder="Descripción de la sala"></textarea>
+                            <button type="button" data-accion="crear-sala">Crear sala</button>
+                        </div>
+                        <div class="menu-admin-card">
+                            <h3>Crear sesión</h3>
+                            <select id="CreSesionPelicula" aria-label="Película"></select>
+                            <select id="CreSesionSala" aria-label="Sala"></select>
+                            <input type="date" id="CreSesionFecha" aria-label="Fecha">
+                            <input type="time" id="CreSesionHora" aria-label="Hora">
+                            <button type="button" data-accion="crear-sesion">Crear sesión</button>
+                        </div>
+                    </div>
+
+                    <div class="panel-catalogo-columnas">
+                        <div class="panel-bloque-lista">
+                            <h3>Tipos de sala</h3>
+                            <p class="admin-panel-intro">Edita precios y descripción o elimina una sala sin sesiones asociadas.</p>
+                            <div id="panel-salas-lista" class="panel-salas-lista"></div>
+                        </div>
+                        <div class="panel-bloque-lista">
+                            <h3>Películas en cartelera</h3>
+                            <p class="admin-panel-intro">Consulta el catálogo actual de películas.</p>
+                            <div id="panel-peliculas-lista" class="panel-peliculas-lista"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Debug -->
+                <section class="admin-panel" id="admin-panel-debug" role="tabpanel" hidden>
+                    <div class="reportes-cabecera">
+                        <div>
+                            <h3>Debug y testing</h3>
+                            <p class="admin-panel-intro">Pruebas rápidas del catálogo, las sesiones, las butacas, los tickets y la API. Los resultados se muestran en notificaciones y en la consola del navegador.</p>
+                        </div>
+                        <button type="button" class="btn-admin-secundario" data-accion="recargar-debug">Recargar listas</button>
+                    </div>
+                    <details class="menu-admin admin-testing" id="admin-testing" open>
+                        <summary>Botones de testing</summary>
+                        <div class="menu-admin-grid">
+                            <div class="menu-admin-card">
+                                <h3>Obtener nombre de categoría</h3>
+                                <input type="number" id="getcatest" placeholder="ID de categoría">
+                                <button type="button" data-accion="test-cat">Ejecutar</button>
+                            </div>
+                            <div class="menu-admin-card">
+                                <h3>Mostrar películas</h3>
+                                <button type="button" data-accion="test-eventos">Ejecutar</button>
+                            </div>
+                            <div class="menu-admin-card">
+                                <h3>Mostrar salas</h3>
+                                <button type="button" data-accion="test-salas">Ejecutar</button>
+                            </div>
+                            <div class="menu-admin-card">
+                                <h3>Obtener nombre</h3>
+                                <input type="email" id="admin-getNombre-email" placeholder="Email">
+                                <button type="button" data-accion="test-nombre">Ejecutar</button>
+                            </div>
+                            <div class="menu-admin-card">
+                                <h3>Obtener rol</h3>
+                                <input type="email" id="admin-getRol-email" placeholder="Email">
+                                <button type="button" data-accion="test-rol">Ejecutar</button>
+                            </div>
+                            <div class="menu-admin-card">
+                                <h3>Verificar usuario</h3>
+                                <input type="email" id="admin-verificar-email" placeholder="Email">
+                                <input type="text" id="admin-verificar-nombre" placeholder="Nombre">
+                                <button type="button" data-accion="test-verificar">Ejecutar</button>
+                            </div>
+                            <div class="menu-admin-card">
+                                <h3>Contar categorías</h3>
+                                <button type="button" data-accion="test-contar-categorias">Ejecutar</button>
+                            </div>
+                            <div class="menu-admin-card">
+                                <h3>Duraciones de películas</h3>
+                                <button type="button" data-accion="test-duraciones">Ejecutar</button>
+                            </div>
+                            <div class="menu-admin-card">
+                                <h3>Contar tickets</h3>
+                                <button type="button" data-accion="test-tickets">Ejecutar</button>
+                            </div>
+                            <div class="menu-admin-card">
+                                <h3>Butacas libres y ocupadas</h3>
+                                <select id="debug-sesion" aria-label="Sesión para contar butacas"></select>
+                                <button type="button" data-accion="test-butacas">Ejecutar</button>
+                            </div>
+                            <div class="menu-admin-card">
+                                <h3>Comprobar solape de sesión</h3>
+                                <select id="debug-pelicula" aria-label="Película para la comprobación"></select>
+                                <select id="debug-sala" aria-label="Sala para la comprobación"></select>
+                                <input type="date" id="debug-fecha" aria-label="Fecha de la sesión">
+                                <input type="time" id="debug-hora" aria-label="Hora de la sesión">
+                                <button type="button" data-accion="test-solape">Ejecutar</button>
+                            </div>
+                            <div class="menu-admin-card">
+                                <h3>Probar /api/me</h3>
+                                <button type="button" data-accion="test-me">Ejecutar</button>
+                            </div>
+                            <div class="menu-admin-card">
+                                <h3>Probar 401 (login incorrecto)</h3>
+                                <button type="button" data-accion="test-401-login">Ejecutar</button>
+                            </div>
+                            <div class="menu-admin-card">
+                                <h3>Probar 401 (sin token)</h3>
+                                <button type="button" data-accion="test-401-token">Ejecutar</button>
+                            </div>
+                            <div class="menu-admin-card">
+                                <h3>Probar 404</h3>
+                                <button type="button" data-accion="test-404">Ejecutar</button>
+                            </div>
+                            <div class="menu-admin-card">
+                                <h3>Salud del backend</h3>
+                                <button type="button" data-accion="test-salud">Ejecutar</button>
+                            </div>
+                        </div>
+                    </details>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- Modal de edición de sala -->
+    <div class="modal" id="modal-sala" hidden>
+        <div class="modal-caja modal-sala" role="dialog" aria-modal="true" aria-labelledby="sala-modal-titulo">
+            <button class="modal-cerrar" type="button" id="btn-cerrar-modal-sala" aria-label="Cerrar">&times;</button>
+            <h2 id="sala-modal-titulo">Editar sala</h2>
+            <form id="form-sala" class="form-sala">
+                <input type="hidden" id="sala-id">
+                <div class="campo-sala">
+                    <label for="sala-nombre">Nombre</label>
+                    <input type="text" id="sala-nombre" maxlength="100" required>
+                </div>
+                <div class="form-sala-fila">
+                    <div class="campo-sala">
+                        <label for="sala-precio-aleatorio">Precio butaca aleatoria (€)</label>
+                        <input type="number" id="sala-precio-aleatorio" step="0.01" min="0" max="999.99" required>
+                    </div>
+                    <div class="campo-sala">
+                        <label for="sala-precio-elegido">Precio butaca elegida (€)</label>
+                        <input type="number" id="sala-precio-elegido" step="0.01" min="0" max="999.99" required>
+                    </div>
+                </div>
+                <div class="campo-sala">
+                    <label for="sala-descripcion">Descripción</label>
+                    <textarea id="sala-descripcion" rows="4" maxlength="1000"></textarea>
+                </div>
+                <p class="mensaje" id="sala-mensaje" role="alert"></p>
+                <div class="form-sala-acciones">
+                    <button type="submit" class="btn-comprar" id="btn-guardar-sala">Guardar cambios</button>
+                    <button type="button" class="btn-secundario" id="btn-cancelar-modal-sala">Cancelar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

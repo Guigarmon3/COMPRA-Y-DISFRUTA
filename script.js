@@ -3729,6 +3729,9 @@ async function eliminarUsuarioAdmin(id, nombreUsuario) {
 
 // ---------- Arranque ----------
 
+const enlacePanelCompleto = document.getElementById("abrir-panel-completo");
+if (enlacePanelCompleto) enlacePanelCompleto.href = API_BASE + "/panel/";
+
 const campoTextoResena = document.getElementById("resena-texto");
 if (campoTextoResena) campoTextoResena.addEventListener("input", actualizarContadorResena);
 inicializarFiltrosTickets();

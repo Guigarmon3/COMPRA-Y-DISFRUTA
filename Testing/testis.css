@@ -404,6 +404,31 @@
     color: #fbbf24;
 }
 
+.admin-tab-enlace {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    margin-bottom: 4px;
+    padding: 8px 12px;
+    background-color: rgba(249, 115, 22, 0.1);
+    border: 1px solid rgba(249, 115, 22, 0.45);
+    border-radius: 6px;
+    color: #fdba74;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.admin-tab-enlace:hover {
+    background-color: rgba(249, 115, 22, 0.2);
+    border-color: #f97316;
+    color: #ffffff;
+}
+
 /* ---------- Secciones y cabeceras de panel ---------- */
 
 .admin-panel {
@@ -1365,6 +1390,10 @@ select.tickets-filtro option {
     .admin-tab {
         padding: 10px 12px;
         font-size: 12.5px;
+    }
+
+    .admin-tab-enlace {
+        margin-left: 0;
     }
 
     .reporte-detalle-card {
