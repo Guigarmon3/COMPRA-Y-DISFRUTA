@@ -439,13 +439,6 @@ a {
     background-color: var(--superficie-4);
 }
 
-#resenas {
-    background-color: var(--superficie);
-    background-image:
-        radial-gradient(760px 360px at 0% 0%, rgba(251, 191, 36, 0.09), transparent 62%),
-        radial-gradient(620px 320px at 100% 100%, rgba(249, 115, 22, 0.08), transparent 65%);
-}
-
 .seccion-cabecera {
     width: 100%;
     max-width: var(--ancho);
@@ -760,7 +753,14 @@ a {
     border-left: 3px solid var(--amarillo);
     border-radius: var(--r-md);
     box-shadow: 0 12px 24px -24px #000;
+    cursor: pointer;
     transition: border-color var(--trans), box-shadow var(--trans), transform var(--trans);
+}
+
+.sesion-card:focus-visible {
+    outline: none;
+    border-color: var(--naranja);
+    box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.22);
 }
 
 .sesion-card:hover {
@@ -1851,6 +1851,253 @@ a {
     font-weight: 600;
 }
 
+/* ---------- Reseñas compactas dentro de Información ---------- */
+
+.info-resenas {
+    margin-top: clamp(18px, 2.2vw, 26px);
+    padding: clamp(16px, 2vw, 22px);
+    background-color: var(--superficie);
+    border: 1px solid var(--borde);
+    border-radius: var(--r-tarjeta);
+    box-shadow: 0 16px 30px -28px #000;
+    scroll-margin-top: calc(var(--header-offset) + 8px);
+}
+
+.info-resenas > h3#r-titulo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px dashed var(--borde-suave);
+    color: var(--blanco);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0;
+    line-height: 1.2;
+    text-transform: none;
+}
+
+.info-resenas > h3#r-titulo::before {
+    content: "";
+    flex: none;
+    width: 5px;
+    height: 16px;
+    background-color: var(--naranja);
+    border-radius: 2px;
+}
+
+.info-resenas .resenas-contenido {
+    max-width: none;
+    gap: 12px;
+}
+
+.info-resenas .resenas-cabecera {
+    gap: 8px 12px;
+}
+
+.info-resenas .resenas-estado {
+    font-size: 12.5px;
+}
+
+.info-resenas .resenas-aviso-sesion {
+    padding: 5px 10px;
+    font-size: 11.5px;
+}
+
+.info-resenas .btn-resena {
+    height: 32px;
+    padding: 0 12px;
+    font-size: 12px;
+}
+
+.info-resenas .form-resena {
+    gap: 8px;
+    padding: 13px 14px;
+}
+
+.info-resenas .form-resena h3 {
+    font-size: 13.5px;
+}
+
+.info-resenas .form-resena textarea {
+    min-height: 72px;
+    padding: 8px 10px;
+    font-size: 12.5px;
+}
+
+.info-resenas .form-resena select {
+    padding: 8px 30px 8px 10px;
+    font-size: 12.5px;
+}
+
+.info-resenas .campo-resena {
+    flex-basis: 180px;
+    max-width: 240px;
+    gap: 4px;
+}
+
+.info-resenas .form-resena-acciones .btn-comprar,
+.info-resenas .form-resena-acciones .btn-secundario {
+    height: 34px;
+    padding: 0 13px;
+    font-size: 12px;
+}
+
+.info-resenas .resenas-lista {
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 10px;
+    max-height: 320px;
+    overflow-y: auto;
+    padding-right: 2px;
+}
+
+.info-resenas .resena-card {
+    gap: 8px;
+    padding: 12px 13px;
+}
+
+.info-resenas .resena-avatar {
+    width: 28px;
+    height: 28px;
+    font-size: 12px;
+}
+
+.info-resenas .resena-autor {
+    font-size: 12.5px;
+}
+
+.info-resenas .resena-fecha {
+    font-size: 10.5px;
+}
+
+.info-resenas .resena-puntuacion {
+    font-size: 12px;
+}
+
+.info-resenas .resena-texto {
+    font-size: 12.5px;
+    line-height: 1.5;
+}
+
+.info-resenas .resenas-vacio {
+    padding: 18px 14px;
+    font-size: 12.5px;
+}
+
+/* ---------- Formulario de pago (simulado) ---------- */
+
+.modal-pago {
+    max-width: 460px;
+    border-top: 4px solid var(--naranja);
+}
+
+.pago-resumen {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 14px 0 18px;
+    padding: 12px 14px;
+    background-color: var(--azul-noche);
+    border: 1px solid var(--borde);
+    border-radius: var(--r-sm);
+    color: var(--texto-tenue);
+    font-size: 13px;
+}
+
+.pago-resumen strong {
+    color: var(--blanco);
+    font-size: 18px;
+    font-variant-numeric: tabular-nums;
+}
+
+.form-pago {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.campo-pago {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.form-pago label {
+    color: var(--texto-apagado);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.form-pago input {
+    width: 100%;
+    padding: 11px 12px;
+    background-color: var(--azul-noche);
+    border: 1px solid var(--borde-suave);
+    border-radius: var(--r-sm);
+    color: var(--blanco);
+    font-size: 13.5px;
+    transition: border-color var(--trans), box-shadow var(--trans);
+}
+
+.form-pago input::placeholder {
+    color: var(--texto-apagado);
+}
+
+.form-pago input:hover {
+    border-color: var(--borde-fuerte);
+}
+
+.form-pago input:focus {
+    outline: none;
+    border-color: var(--naranja);
+    box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.22);
+}
+
+.form-pago-fila {
+    display: flex;
+    gap: 12px;
+}
+
+.pago-aviso {
+    padding: 8px 10px;
+    background-color: rgba(251, 191, 36, 0.1);
+    border: 1px dashed rgba(251, 191, 36, 0.45);
+    border-radius: var(--r-xs);
+    color: var(--texto-tenue);
+    font-size: 11.5px;
+    line-height: 1.45;
+}
+
+.form-pago .mensaje {
+    min-height: 18px;
+}
+
+.form-pago-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.form-pago-acciones .btn-comprar,
+.form-pago-acciones .btn-secundario {
+    height: 40px;
+    margin: 0;
+}
+
+.form-pago-acciones .btn-comprar {
+    flex: 1 1 170px;
+}
+
+.form-pago-acciones .btn-comprar:hover {
+    transform: none;
+}
+
 /* ---------- Pie ---------- */
 
 .footer-bottom {
@@ -2774,6 +3021,25 @@ body.modal-abierto {
     text-transform: uppercase;
 }
 
+.PreTicketDescuento {
+    display: inline-block;
+    align-self: flex-start;
+    margin-top: 4px;
+    padding: 2px 7px;
+    background-color: rgba(34, 197, 94, 0.14);
+    border: 1px solid rgba(34, 197, 94, 0.45);
+    border-radius: var(--r-full);
+    color: #86efac;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.PreTicketDescuento[hidden] {
+    display: none;
+}
+
 .sesionSelectores {
     grid-area: 2 / 1 / 3 / 3;
     display: flex;
@@ -2979,7 +3245,6 @@ body.modal-abierto {
     body.carrito-abierto #eventos,
     body.carrito-abierto #sesiones,
     body.carrito-abierto #salas,
-    body.carrito-abierto #resenas,
     body.carrito-abierto #informacion,
     body.carrito-abierto #contacto {
         padding-right: var(--pad-lateral);
@@ -2991,7 +3256,6 @@ body.modal-abierto {
     body.carrito-abierto #eventos,
     body.carrito-abierto #sesiones,
     body.carrito-abierto #salas,
-    body.carrito-abierto #resenas,
     body.carrito-abierto #informacion,
     body.carrito-abierto #contacto {
         padding-right: calc(var(--pad-lateral) + 420px);

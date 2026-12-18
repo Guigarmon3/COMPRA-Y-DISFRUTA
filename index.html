@@ -10,8 +10,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=ui-15">
-    <link rel="stylesheet" href="Testing/testis.css?v=ui-15">
+    <link rel="stylesheet" href="styles.css?v=ui-21">
+    <link rel="stylesheet" href="Testing/testis.css?v=ui-21">
 
     <!-- Libreria de NOTIFICACIONES -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/simple-notify/dist/simple-notify.css" />
@@ -86,47 +86,6 @@
             </div>
         </section>
 
-        <!-- Zona de reseñas -->
-        <section id="resenas" class="seccion">
-            <div class="seccion-cabecera">
-                <p class="seccion-etiqueta">Opiniones</p>
-                <h1 id="r-titulo">Reseñas de nuestros espectadores</h1>
-                <p class="seccion-sub">Lo que cuentan quienes ya han pasado por nuestras salas.</p>
-            </div>
-            <div class="resenas-contenido">
-                <div class="resenas-cabecera">
-                    <p class="resenas-estado" id="resenas-estado" role="status" aria-live="polite">Cargando reseñas...</p>
-                    <p class="resenas-aviso-sesion" id="resenas-aviso-sesion" hidden>Inicia sesión para escribir tu propia reseña.</p>
-                    <button type="button" class="btn-resena" id="btn-escribir-resena" onclick="alternarFormularioResena()" hidden>Escribir reseña</button>
-                </div>
-                <form id="form-resena" class="form-resena" onsubmit="guardarResena(); return false;" hidden>
-                    <h3 id="resena-form-titulo">Escribir una reseña</h3>
-                    <label for="resena-texto">Tu opinión</label>
-                    <textarea id="resena-texto" rows="4" minlength="5" maxlength="1000" placeholder="Cuéntanos qué te ha parecido Taquik o la última película que has visto..." required></textarea>
-                    <div class="form-resena-pie">
-                        <div class="campo-resena">
-                            <label for="resena-puntuacion">Puntuación (opcional)</label>
-                            <select id="resena-puntuacion">
-                                <option value="">Sin puntuación</option>
-                                <option value="5">★★★★★ 5 - Excelente</option>
-                                <option value="4">★★★★☆ 4 - Muy buena</option>
-                                <option value="3">★★★☆☆ 3 - Buena</option>
-                                <option value="2">★★☆☆☆ 2 - Regular</option>
-                                <option value="1">★☆☆☆☆ 1 - Mala</option>
-                            </select>
-                        </div>
-                        <span class="resena-contador" id="resena-contador">0 / 1000</span>
-                    </div>
-                    <p class="mensaje" id="resena-mensaje" role="alert"></p>
-                    <div class="form-resena-acciones">
-                        <button type="submit" class="btn-comprar" id="btn-guardar-resena">Publicar reseña</button>
-                        <button type="button" class="btn-secundario" id="btn-cancelar-resena" onclick="cerrarFormularioResena()">Cancelar</button>
-                    </div>
-                </form>
-                <div id="lista-resenas" class="resenas-lista" aria-live="polite"></div>
-            </div>
-        </section>
-
         <!-- Zona de información -->
         <section id="informacion" class="seccion">
             <div class="seccion-cabecera">
@@ -148,7 +107,19 @@
                         </details>
                         <details>
                             <summary>¿Puedo hacer una devolución?</summary>
-                            <p>Sí. Llama al 900 000 000 y solicítala ante un operador. Si el error es nuestro te devolvemos el 100%; si no, el 80%. También puedes escribirnos desde la sección <a href="#contacto">Contacto</a> indicando el tipo «Devolución».</p>
+                            <p>Sí, pero la gestiona nuestro personal: en la ventana <strong>Tickets</strong>, pulsa <strong>«Devolver entrada»</strong> y te llevaremos a la sección <a href="#contacto">Contacto</a> con el tipo «Devolución» y los datos de tu entrada ya rellenados. También puedes llamar al 900 000 000. Si el error es nuestro te devolvemos el 100%; si no, el 80%.</p>
+                        </details>
+                        <details>
+                            <summary>¿Puedo comprar para un día anterior a hoy?</summary>
+                            <p>No. Solo se muestran y venden sesiones de hoy en adelante, y tienes que elegir una fecha y una hora concretas antes de pagar.</p>
+                        </details>
+                        <details>
+                            <summary>¿Hay descuentos?</summary>
+                            <p>Sí: todos los <strong>miércoles</strong> es el <strong>día del espectador</strong> y todas las entradas tienen un <strong>20% de descuento</strong>. El precio rebajado se aplica automáticamente en el carrito y en el pago.</p>
+                        </details>
+                        <details>
+                            <summary>¿Cómo funciona el pago?</summary>
+                            <p>Al pulsar «Realizar pago» se abre un formulario de tarjeta de prueba. Se comprueba que el número tenga 16 dígitos, pase la verificación de Luhn, la caducidad no esté vencida y el CVV sea válido. Es un pago simulado: no se realiza ningún cargo real.</p>
                         </details>
                         <details>
                             <summary>¿Cuántas butacas hay en cada sala?</summary>
@@ -166,21 +137,21 @@
                             <summary>Tutorial: cómo comprar tu entrada paso a paso</summary>
                             <ol>
                                 <li><strong>Entra en tu cuenta</strong> o pulsa «Crear cuenta» si todavía no tienes una.</li>
-                                <li>En la cartelera, pulsa el cartel de la película que quieras ver y comprueba su género, duración y resumen.</li>
-                                <li>Pulsa <strong>«Comprar entradas»</strong> para añadirla a tu carrito.</li>
-                                <li>En el carrito elige la <strong>sala, la fecha y la hora</strong> de la sesión.</li>
+                                <li>Elige una película en la cartelera o pulsa directamente una <strong>sesión</strong> en la sección Sesiones: se abrirá el carrito con esa sala, fecha y hora ya seleccionadas.</li>
+                                <li>En el carrito puedes cambiar la <strong>sala</strong>, la <strong>fecha</strong> y la <strong>hora</strong>. Solo aparecen sesiones de hoy en adelante y es obligatorio elegir una fecha y una hora.</li>
                                 <li>Ajusta la cantidad de entradas con los botones <strong>−</strong> y <strong>+</strong> y elige entre butaca <strong>Aleatoria</strong> o <strong>Elegida</strong>.</li>
-                                <li>Pulsa <strong>«Realizar pago»</strong> y tendrás tus entradas disponibles en el botón «Tickets».</li>
+                                <li>Si eliges <strong>Elegida</strong>, selecciona tus butacas en el mapa y pulsa «Confirmar compra»; si eliges <strong>Aleatoria</strong>, pasa directamente al pago.</li>
+                                <li>Pulsa <strong>«Realizar pago»</strong>, completa el formulario de tarjeta de prueba y confirma. Tus entradas quedarán disponibles en el botón «Tickets».</li>
                             </ol>
                         </details>
                         <details class="faq-tutorial">
                             <summary>Tutorial: cómo elegir tus butacas en el mapa</summary>
                             <ol>
-                                <li>Selecciona la opción <strong>«Elegida»</strong> en el carrito y pulsa para abrir el mapa de la sala.</li>
+                                <li>Selecciona <strong>«Elegida»</strong> en el carrito y pulsa <strong>«Realizar pago»</strong> para abrir el mapa de la sala.</li>
                                 <li>La <strong>pantalla está abajo</strong>: la fila <strong>A</strong> es la más cercana y las filas suben hacia la <strong>L</strong>.</li>
                                 <li>Los asientos en <strong>blanco</strong> están libres, los <strong>naranjas</strong> son los que has marcado y los <strong>rojos</strong> están ocupados.</li>
                                 <li>Puedes marcar y desmarcar butacas libres hasta llegar a la cantidad de entradas del carrito.</li>
-                                <li>Cuando lo tengas, pulsa <strong>«Confirmar compra»</strong> para guardar tu selección.</li>
+                                <li>Cuando lo tengas, pulsa <strong>«Confirmar compra»</strong>: la ventana se cierra y vuelves al carrito. Después pulsa <strong>«Realizar pago»</strong> para introducir la tarjeta.</li>
                             </ol>
                         </details>
                         <details class="faq-tutorial">
@@ -188,10 +159,48 @@
                             <ol>
                                 <li>Con la sesión iniciada, pulsa <strong>«Tickets»</strong> en la cabecera.</li>
                                 <li>Cada entrada muestra la película, la sala, la fecha, la hora y tu butaca.</li>
-                                <li>Si quieres anular una entrada, pulsa <strong>«Devolver»</strong> en esa entrada y confirma. La butaca quedará libre de nuevo.</li>
-                                <li>Para devoluciones con reembolso, llámanos al <strong>900 000 000</strong> o envíanos un mensaje de tipo «Devolución».</li>
+                                <li>Si quieres devolver una entrada, pulsa <strong>«Devolver entrada»</strong>: se abrirá la sección <a href="#contacto">Contacto</a> con el tipo «Devolución» y los datos de tu entrada ya escritos.</li>
+                                <li>Revisa el mensaje y pulsa <strong>«Enviar mensaje»</strong>. Nuestro personal gestionará la devolución y liberará la butaca.</li>
+                                <li>Para dudas sobre reembolsos también puedes llamarnos al <strong>900 000 000</strong>.</li>
                             </ol>
                         </details>
+                    </div>
+                </div>
+
+                <!-- Reseñas (compactas, dentro de Información) -->
+                <div id="resenas" class="info-bloque info-resenas" aria-labelledby="r-titulo">
+                    <h3 id="r-titulo">Reseñas de nuestros espectadores</h3>
+                    <div class="resenas-contenido">
+                        <div class="resenas-cabecera">
+                            <p class="resenas-estado" id="resenas-estado" role="status" aria-live="polite">Cargando reseñas...</p>
+                            <p class="resenas-aviso-sesion" id="resenas-aviso-sesion" hidden>Inicia sesión para escribir tu propia reseña.</p>
+                            <button type="button" class="btn-resena" id="btn-escribir-resena" onclick="alternarFormularioResena()" hidden>Escribir reseña</button>
+                        </div>
+                        <form id="form-resena" class="form-resena" onsubmit="guardarResena(); return false;" hidden>
+                            <h3 id="resena-form-titulo">Escribir una reseña</h3>
+                            <label for="resena-texto">Tu opinión</label>
+                            <textarea id="resena-texto" rows="3" minlength="5" maxlength="1000" placeholder="Cuéntanos qué te ha parecido Taquik o la última película que has visto..." required></textarea>
+                            <div class="form-resena-pie">
+                                <div class="campo-resena">
+                                    <label for="resena-puntuacion">Puntuación (opcional)</label>
+                                    <select id="resena-puntuacion">
+                                        <option value="">Sin puntuación</option>
+                                        <option value="5">★★★★★ 5 - Excelente</option>
+                                        <option value="4">★★★★☆ 4 - Muy buena</option>
+                                        <option value="3">★★★☆☆ 3 - Buena</option>
+                                        <option value="2">★★☆☆☆ 2 - Regular</option>
+                                        <option value="1">★☆☆☆☆ 1 - Mala</option>
+                                    </select>
+                                </div>
+                                <span class="resena-contador" id="resena-contador">0 / 1000</span>
+                            </div>
+                            <p class="mensaje" id="resena-mensaje" role="alert"></p>
+                            <div class="form-resena-acciones">
+                                <button type="submit" class="btn-comprar" id="btn-guardar-resena">Publicar reseña</button>
+                                <button type="button" class="btn-secundario" id="btn-cancelar-resena" onclick="cerrarFormularioResena()">Cancelar</button>
+                            </div>
+                        </form>
+                        <div id="lista-resenas" class="resenas-lista" aria-live="polite"></div>
                     </div>
                 </div>
             </div>
@@ -669,6 +678,47 @@
 
     </div>
 
+    <!-- Ventana de pago (simulada) -->
+    <div class="modal" id="modal-pago" hidden>
+        <div class="modal-caja modal-pago" role="dialog" aria-modal="true" aria-labelledby="pago-titulo">
+            <button class="modal-cerrar" onclick="cerrarPago()" aria-label="Cerrar">&times;</button>
+            <h2 id="pago-titulo">Formulario de pago</h2>
+            <p class="modal-sub">Introduce los datos de tu tarjeta para finalizar la compra.</p>
+
+            <div class="pago-resumen">
+                <span>Total a pagar</span>
+                <strong id="pago-total">0,00 €</strong>
+            </div>
+
+            <form id="form-pago" class="form-pago" onsubmit="confirmarPago(); return false;" novalidate>
+                <div class="campo-pago">
+                    <label for="pago-titular">Titular de la tarjeta</label>
+                    <input type="text" id="pago-titular" maxlength="80" autocomplete="cc-name" placeholder="Nombre como aparece en la tarjeta">
+                </div>
+                <div class="campo-pago">
+                    <label for="pago-tarjeta">Número de tarjeta</label>
+                    <input type="text" id="pago-tarjeta" inputmode="numeric" maxlength="19" autocomplete="cc-number" placeholder="0000 0000 0000 0000">
+                </div>
+                <div class="form-pago-fila">
+                    <div class="campo-pago">
+                        <label for="pago-caducidad">Caducidad</label>
+                        <input type="text" id="pago-caducidad" inputmode="numeric" maxlength="5" autocomplete="cc-exp" placeholder="MM/AA">
+                    </div>
+                    <div class="campo-pago">
+                        <label for="pago-cvv">CVV</label>
+                        <input type="text" id="pago-cvv" inputmode="numeric" maxlength="4" autocomplete="cc-csc" placeholder="123">
+                    </div>
+                </div>
+                <p class="pago-aviso">Pago simulado de prueba: no se realizará ningún cargo real.</p>
+                <p class="mensaje" id="pago-mensaje" role="alert"></p>
+                <div class="form-pago-acciones">
+                    <button type="submit" class="btn-comprar" id="btn-pagar">Pagar</button>
+                    <button type="button" class="btn-secundario" onclick="cerrarPago()">Cancelar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Ventana de butacas -->
     <div class="modal" id="modal-butacas" hidden>
         <div class="butacas modal-caja modal-ancho" role="dialog" aria-modal="true" aria-labelledby="textoButaca">
@@ -701,8 +751,8 @@
         </div>
     </div>
 
-    <script defer src="script.js?v=ui-15"></script>
-    <script defer src="Testing/tests.js?v=ui-15"></script>
-    <script defer src="Librerias/notify.js?v=ui-15"></script>
+    <script defer src="script.js?v=ui-21"></script>
+    <script defer src="Testing/tests.js?v=ui-21"></script>
+    <script defer src="Librerias/notify.js?v=ui-21"></script>
 </body>
 </html>

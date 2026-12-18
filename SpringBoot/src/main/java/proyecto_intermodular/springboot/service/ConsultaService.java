@@ -103,6 +103,10 @@ public class ConsultaService {
     @Transactional
     public boolean comprarConUsuarioId(int usuarioId, int sesionId, String seleccion, int cantidad, List<Integer> butacaIds) {
         if (cantidad <= 0) throw new RuntimeException("Cantidad invalida");
+        java.sql.Timestamp fechaHora = consulta.getFechaHoraSesion(sesionId);
+        if (fechaHora != null && fechaHora.toLocalDateTime().toLocalDate().isBefore(java.time.LocalDate.now())) {
+            throw new RuntimeException("No se pueden comprar entradas para un día anterior a hoy");
+        }
         int salaId = consulta.getSalaIdBySesion(sesionId);
         // Bloquea todas las butacas de la sala para evitar compras simultaneas
         consulta.lockButacasBySala(salaId);
@@ -112,6 +116,10 @@ public class ConsultaService {
         double precio = seleccion.equalsIgnoreCase("Aleatoria")
                 ? ((Number) precios.get("precio_aleatorio")).doubleValue()
                 : ((Number) precios.get("precio_elegido")).doubleValue();
+        // El miércoles es el día del espectador: 20% de descuento
+        if (fechaHora != null && fechaHora.toLocalDateTime().getDayOfWeek() == java.time.DayOfWeek.WEDNESDAY) {
+            precio = Math.round(precio * 0.8 * 100.0) / 100.0;
+        }
 
         List<Integer> aComprar;
         if (seleccion.equalsIgnoreCase("Elegida")) {
@@ -143,16 +151,16 @@ public class ConsultaService {
         return true;
     }
 
-    // Eliminar ticket: solo el dueño o el staff (ADMIN / SUPPORTER)
+    // Eliminar ticket: solo el staff (ADMIN / SUPPORTER). Los clientes deben
+    // solicitar la devolución desde Contacto.
     public void deleteTicket(String authHeader, int id) {
         UsuarioSesion usuario = auth.requerirUsuario(authHeader);
-        Map<String, Object> ticket = consulta.getTicketById(id);
-        if (ticket == null) {
-            throw new ApiException(404, "El ticket no existe");
+        if (!AuthService.esStaff(usuario)) {
+            throw new ApiException(403, "Las devoluciones las gestiona el personal desde Contacto");
         }
-        int propietario = ((Number) ticket.get("usuario_id")).intValue();
-        if (!AuthService.esStaff(usuario) && propietario != usuario.id) {
-            throw new ApiException(403, "No puedes eliminar un ticket que no es tuyo");
+        Integer propietario = consulta.getTicketOwnerId(id);
+        if (propietario == null) {
+            throw new ApiException(404, "El ticket no existe");
         }
         consulta.deleteTicket(id);
     }

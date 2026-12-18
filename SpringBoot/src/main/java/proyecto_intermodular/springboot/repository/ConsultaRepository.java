@@ -144,6 +144,11 @@ public class ConsultaRepository {
         return comando.queryForObject("SELECT sala_id FROM sesion WHERE id = ?", int.class, sesionId);
     }
 
+    public java.sql.Timestamp getFechaHoraSesion(int sesionId) {
+        return comando.queryForObject("SELECT fecha_hora FROM sesion WHERE id = ?",
+                java.sql.Timestamp.class, sesionId);
+    }
+
     public List<Integer> lockButacasBySala(int salaId) {
         return comando.queryForList("SELECT id FROM butaca WHERE sala_id = ? FOR UPDATE", int.class, salaId);
     }
@@ -205,7 +210,19 @@ public class ConsultaRepository {
 
     public void crearSala(String nombre, double precio_aleatorio, double precio_elegido, String descripcion) {comando.update("insert into tipo_sala(nombre, precio_aleatorio, precio_elegido, descripcion) values(?,?,?,?)", nombre, precio_aleatorio, precio_elegido, descripcion);}
 
-    public List<Map<String, Object>> getSesiones() {return comando.queryForList("SELECT s.id, DATE(s.fecha_hora) AS fecha, TIME(s.fecha_hora) AS hora, p.nombre as nombre_pelicula, ts.nombre as tipo_sala  FROM sesion AS s inner join pelicula p on p.id = s.pelicula_id inner join sala sa on s.sala_id = sa.id inner join tipo_sala ts on sa.tipo_sala_id = ts.id order by id;");}
+    public List<Map<String, Object>> getSesiones() {
+        return comando.queryForList("""
+                SELECT s.id, DATE(s.fecha_hora) AS fecha, TIME(s.fecha_hora) AS hora,
+                       p.nombre AS nombre_pelicula, ts.nombre AS tipo_sala,
+                       (SELECT COUNT(*) FROM butaca b WHERE b.sala_id = s.sala_id) AS total_butacas,
+                       (SELECT COUNT(*) FROM ticket t WHERE t.sesion_id = s.id) AS butacas_ocupadas
+                FROM sesion s
+                INNER JOIN pelicula p ON p.id = s.pelicula_id
+                INNER JOIN sala sa ON s.sala_id = sa.id
+                INNER JOIN tipo_sala ts ON sa.tipo_sala_id = ts.id
+                ORDER BY s.fecha_hora
+                """);
+    }
 
     public void crearSesion(String fecha, String hora, int pelicula_id, int sala_id) {
         comando.update(
@@ -278,6 +295,12 @@ public class ConsultaRepository {
     public Map<String, Object> getTicketById(int id) {
         List<Map<String, Object>> lista = comando.queryForList(
                 "SELECT id, usuario_id, sesion_id, butaca_id FROM ticket WHERE id = ?", id);
+        return lista.isEmpty() ? null : lista.get(0);
+    }
+
+    public Integer getTicketOwnerId(int id) {
+        List<Integer> lista = comando.queryForList(
+                "SELECT usuario_id FROM ticket WHERE id = ?", Integer.class, id);
         return lista.isEmpty() ? null : lista.get(0);
     }
 

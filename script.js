@@ -296,16 +296,9 @@ async function abrirTickets() {
             const btn = document.createElement("button");
             btn.type = "button";
             btn.textContent = "Devolver entrada";
-            btn.addEventListener("click", async () => {
-                btn.disabled = true;
-                try {
-                    await apiJson("/api/ticket/" + t.id, { method: "DELETE", auth: true });
-                    PushNotify("Devolución", "Entrada devuelta correctamente");
-                    await abrirTickets();
-                } catch (error) {
-                    pushNotifyError("Error", error.message || "No se pudo devolver la entrada");
-                    btn.disabled = false;
-                }
+            btn.addEventListener("click", () => {
+                cerrarTickets();
+                irAContactoDevolucion(t);
             });
 
             card.append(img, span, pFecha, pButaca, pSel, btn);
@@ -376,7 +369,7 @@ function abrirCarrito() {
 // Deja el contenido exactamente como estaba al cargar la página
 function restaurarPosicionPrincipal() {
     document.body.classList.remove("carrito-abierto");
-    ["eventos", "salas", "resenas", "informacion", "contacto"].forEach(id => {
+    ["eventos", "salas", "informacion", "contacto"].forEach(id => {
         const seccion = document.getElementById(id);
         if (seccion) seccion.style.paddingRight = "";
     });
@@ -734,6 +727,27 @@ function normalizarBusqueda(texto) {
 function crearTarjetaSesion(sesion) {
     const tarjeta = document.createElement("article");
     tarjeta.className = "sesion-card";
+    tarjeta.setAttribute("role", "button");
+    tarjeta.tabIndex = 0;
+    tarjeta.title = "Comprar entrada para esta sesión";
+    tarjeta.setAttribute("aria-label",
+        "Comprar entrada para " + sesion.pelicula + " el " + (sesion.fechaTexto || "") +
+        " a las " + sesion.hora + " en " + sesion.sala);
+
+    const comprar = () => {
+        if (sesion.libres !== null && sesion.libres <= 0) {
+            pushNotifyError("Sin butacas", "No quedan butacas libres para esta sesión");
+            return;
+        }
+        creteTicket(sesion.pelicula, sesion.sesionId);
+    };
+    tarjeta.addEventListener("click", comprar);
+    tarjeta.addEventListener("keydown", evento => {
+        if (evento.key === "Enter" || evento.key === " ") {
+            evento.preventDefault();
+            comprar();
+        }
+    });
 
     const imagen = document.createElement("img");
     imagen.className = "sesion-img";
@@ -841,22 +855,31 @@ async function MostrarSesiones() {
             let reservadas = null;
             let libres = null;
 
-            try {
-                const respButacas = await fetch("http://localhost:8080/api/getButacasFromSesion/" + sesion.id);
-                if (respButacas.ok) {
-                    const butacas = await respButacas.json();
-                    if (Array.isArray(butacas)) {
-                        total = butacas.length;
-                        reservadas = butacas.filter(b => String(b.estado).toUpperCase() === "OCUPADA").length;
-                        libres = total - reservadas;
+            if (sesion.total_butacas !== undefined && sesion.total_butacas !== null) {
+                total = Number(sesion.total_butacas);
+                reservadas = Number(sesion.butacas_ocupadas || 0);
+                libres = total - reservadas;
+            } else {
+                try {
+                    const respButacas = await fetch("http://localhost:8080/api/getButacasFromSesion/" + sesion.id);
+                    if (respButacas.ok) {
+                        const butacas = await respButacas.json();
+                        if (Array.isArray(butacas)) {
+                            total = butacas.length;
+                            reservadas = butacas.filter(b => String(b.estado).toUpperCase() === "OCUPADA").length;
+                            libres = total - reservadas;
+                        }
                     }
+                } catch (_) {
+                    // La sesión se muestra sin datos de aforo
                 }
-            } catch (_) {
-                // La sesión se muestra sin datos de aforo
             }
 
+            const clave = claveFechaSesion(sesion.fecha);
             return {
-                clave: claveFechaSesion(sesion.fecha),
+                sesionId: sesion.id,
+                clave,
+                fechaTexto: clave ? formatearDiaCorto(clave) : "",
                 hora: formatearHoraSesion(sesion.hora),
                 pelicula: sesion.nombre_pelicula || "Película",
                 sala: sesion.tipo_sala || "Sala",
@@ -880,12 +903,16 @@ async function MostrarSesiones() {
             return a.localeCompare(b);
         });
 
-        // La cartelera solo muestra los días de hoy en adelante. Si la base de
-        // datos no tiene sesiones futuras, se enseña el histórico completo para
-        // que la sección no aparezca vacía.
+        // La cartelera solo muestra los días de hoy en adelante.
         const hoy = claveFechaSesion(new Date());
-        const fechasFuturas = fechas.filter(clave => clave && clave >= hoy);
-        const fechasVisibles = fechasFuturas.length > 0 ? fechasFuturas : fechas;
+        const fechasVisibles = fechas.filter(clave => clave && clave >= hoy);
+        if (fechasVisibles.length === 0) {
+            const vacio = document.createElement("p");
+            vacio.className = "sesiones-vacio";
+            vacio.textContent = "No hay sesiones programadas de hoy en adelante.";
+            lista.appendChild(vacio);
+            return;
+        }
 
         // ---- Barra de días, buscador y rejilla compacta ----
         const tarjetasPorDia = new Map();
@@ -1365,6 +1392,24 @@ function formatearFechaSesion(valor) {
     return `${dia}/${mes}/${anio}`;
 }
 
+// El miércoles es el día del espectador: 20% de descuento en todas las entradas
+const DESCUENTO_MIERCOLES = 0.2;
+
+function esMiercolesFecha(valor) {
+    const fecha = fechaSesion(valor);
+    const partes = fecha.split("-");
+    if (partes.length !== 3) return false;
+    const fechaObj = new Date(Number(partes[0]), Number(partes[1]) - 1, Number(partes[2]), 12);
+    return !Number.isNaN(fechaObj.getTime()) && fechaObj.getDay() === 3;
+}
+
+function precioConDescuento(precio, fecha) {
+    const numero = Number(precio);
+    if (!Number.isFinite(numero)) return NaN;
+    const factor = esMiercolesFecha(fecha) ? (1 - DESCUENTO_MIERCOLES) : 1;
+    return Math.round(numero * factor * 100) / 100;
+}
+
 function formatearFechaHoraSesion(valor) {
     const fecha = formatearFechaSesion(valor);
     const hora = horaSesion(valor);
@@ -1376,7 +1421,7 @@ function etiquetaSesion(sesion) {
 }
 
 // Funcion para crear cada ticket de compra
-async function creteTicket(nombre) {
+async function creteTicket(nombre, sesionIdPreferida = null) {
     if (sesion) {
         // Solo se puede comprar para una pelicula a la vez
         const peliEnCarrito = document.querySelector(".PreTicketNombre");
@@ -1420,9 +1465,17 @@ async function creteTicket(nombre) {
                     PreTicketNombre.textContent=nombre;
                     const PreTicketSala = document.createElement("p");
                     PreTicketSala.className = "PreTicketSala";
-                info.append(PreTicketNombre, PreTicketSala);
+                    const PreTicketDescuento = document.createElement("p");
+                    PreTicketDescuento.className = "PreTicketDescuento";
+                    PreTicketDescuento.textContent = "Miércoles del espectador · -20%";
+                    PreTicketDescuento.hidden = true;
+                info.append(PreTicketNombre, PreTicketSala, PreTicketDescuento);
                 const id = await getIdPeli(nombre);
-                const arraySesiones = (await getSesionesPeli(id)) || [];
+                const hoyClave = claveFechaSesion(new Date());
+                const arraySesiones = ((await getSesionesPeli(id)) || []).filter(s => {
+                    const clave = fechaSesion(s.fecha_hora);
+                    return clave && clave >= hoyClave;
+                });
 
                 if (arraySesiones.length === 0) {
                     pushNotifyError("Sin sesiones", "No hay sesiones disponibles para esta película");
@@ -1466,23 +1519,25 @@ async function creteTicket(nombre) {
 
                 const actualizarResumenSesion = () => {
                     const opcionHora = selectHora.selectedOptions[0];
-                    if (!opcionHora) {
-                        PreTicketSala.textContent = "Sin sesiones disponibles";
+                    if (!opcionHora || !opcionHora.dataset.sesionId) {
+                        PreTicketSala.textContent = "Selecciona fecha y hora";
+                        PreTicketDescuento.hidden = true;
                         delete PreTicketSala.dataset.sesionId;
                         return;
                     }
                     const partes = [];
                     if (selectSala.selectedOptions[0]) partes.push(selectSala.selectedOptions[0].textContent);
-                    if (selectFecha.selectedOptions[0]) partes.push(selectFecha.selectedOptions[0].textContent);
+                    if (selectFecha.value) partes.push(formatearFechaSesion(selectFecha.value));
                     partes.push(opcionHora.textContent);
                     PreTicketSala.textContent = partes.join(" · ");
                     PreTicketSala.dataset.sesionId = opcionHora.dataset.sesionId;
+                    PreTicketDescuento.hidden = !esMiercolesFecha(selectFecha.value);
                 };
 
                 // Cantidad maxima = butacas libres de la sesion seleccionada
                 const actualizarMaxCantidad = async () => {
                     const opcionHora = selectHora.selectedOptions[0];
-                    if (!opcionHora) {
+                    if (!opcionHora || !opcionHora.dataset.sesionId) {
                         maxCantidad = 1;
                         numero = 1;
                         cantidadTicket.textContent = numero;
@@ -1499,12 +1554,22 @@ async function creteTicket(nombre) {
                     }
                 };
 
-                const rellenarHoras = () => {
-                    const sesiones = arraySesiones.filter(s =>
-                        String(s.sala_id) === String(selectSala.value) &&
-                        fechaSesion(s.fecha_hora) === selectFecha.value
-                    );
+                const rellenarHoras = (seleccionarPrimera = false) => {
+                    const sesiones = selectFecha.value
+                        ? arraySesiones.filter(s =>
+                            String(s.sala_id) === String(selectSala.value) &&
+                            fechaSesion(s.fecha_hora) === selectFecha.value
+                        )
+                        : [];
                     selectHora.textContent = "";
+                    const marcador = document.createElement("option");
+                    marcador.value = "";
+                    marcador.disabled = true;
+                    marcador.selected = true;
+                    marcador.textContent = selectFecha.value
+                        ? (sesiones.length > 0 ? "Selecciona una hora" : "Sin horas disponibles")
+                        : "Selecciona una fecha primero";
+                    selectHora.appendChild(marcador);
                     sesiones.forEach(sesion => {
                         const opcion = document.createElement("option");
                         opcion.value = sesion.sesion_id;
@@ -1514,26 +1579,49 @@ async function creteTicket(nombre) {
                         opcion.dataset.elegida = sesion.precio_elegido;
                         selectHora.appendChild(opcion);
                     });
+                    if (seleccionarPrimera && sesiones.length > 0) {
+                        selectHora.value = String(sesiones[0].sesion_id);
+                    } else {
+                        selectHora.value = "";
+                    }
                     actualizarResumenSesion();
                 };
 
-                const rellenarFechas = () => {
+                const rellenarFechas = (seleccionarPrimera = false) => {
                     const fechaAnterior = selectFecha.value;
+                    // Solo fechas futuras que realmente tienen sesión en la sala elegida
                     const fechas = [...new Set(
                         arraySesiones
                             .filter(s => String(s.sala_id) === String(selectSala.value))
                             .map(s => fechaSesion(s.fecha_hora))
+                            .filter(Boolean)
                     )].sort();
 
                     selectFecha.textContent = "";
+                    const marcador = document.createElement("option");
+                    marcador.value = "";
+                    marcador.disabled = true;
+                    marcador.selected = true;
+                    marcador.textContent = "Selecciona una fecha";
+                    selectFecha.appendChild(marcador);
                     fechas.forEach(fecha => {
                         const opcion = document.createElement("option");
                         opcion.value = fecha;
                         opcion.textContent = formatearFechaSesion(fecha);
                         selectFecha.appendChild(opcion);
                     });
-                    if (fechas.includes(fechaAnterior)) selectFecha.value = fechaAnterior;
-                    rellenarHoras();
+
+                    if (seleccionarPrimera && fechas.length > 0) {
+                        // Al cambiar de sala se elige la próxima fecha disponible en esa sala
+                        selectFecha.value = fechas[0];
+                        rellenarHoras(true);
+                    } else if (!seleccionarPrimera && fechaAnterior && fechas.includes(fechaAnterior)) {
+                        selectFecha.value = fechaAnterior;
+                        rellenarHoras(false);
+                    } else {
+                        selectFecha.value = "";
+                        rellenarHoras(false);
+                    }
                 };
 
                 const rellenarSalas = () => {
@@ -1563,12 +1651,12 @@ async function creteTicket(nombre) {
                 };
 
                 selectSala.addEventListener("change", async () => {
-                    rellenarFechas();
+                    rellenarFechas(true);
                     await actualizarMaxCantidad();
                     actualizarTotal();
                 });
                 selectFecha.addEventListener("change", async () => {
-                    rellenarHoras();
+                    rellenarHoras(true);
                     await actualizarMaxCantidad();
                     actualizarTotal();
                 });
@@ -1579,7 +1667,20 @@ async function creteTicket(nombre) {
                 });
 
                 rellenarSalas();
+                // Si se ha pulsado una sesión concreta, se preselecciona
+                if (sesionIdPreferida !== null && sesionIdPreferida !== undefined) {
+                    const preferida = arraySesiones.find(s => String(s.sesion_id) === String(sesionIdPreferida));
+                    if (preferida) {
+                        selectSala.value = String(preferida.sala_id);
+                        rellenarFechas();
+                        selectFecha.value = fechaSesion(preferida.fecha_hora);
+                        rellenarHoras();
+                        selectHora.value = String(preferida.sesion_id);
+                        actualizarResumenSesion();
+                    }
+                }
                 await actualizarMaxCantidad();
+                actualizarTotal();
                 const PreTicketInputs = document.createElement("div");
                 PreTicketInputs.className = "PreTicketInputs";
                 const Mas = document.createElement("button");
@@ -1674,14 +1775,24 @@ function borrarCarro() {
 function actualizarTotal() {
     let total = 0;
     document.querySelectorAll(".PreTicket").forEach(ticket => {
-        const sesionElegida = ticket.querySelector(".selectHora").selectedOptions[0];
-        if (!sesionElegida) return;
-        const tipo = ticket.querySelector(".tipoButaca").value;
+        const selectHora = ticket.querySelector(".selectHora");
+        const selectTipo = ticket.querySelector(".tipoButaca");
+        const campoCantidad = ticket.querySelector(".cantidadTicket");
+        if (!selectHora || !selectTipo || !campoCantidad) return;
+        const sesionElegida = selectHora.selectedOptions[0];
+        if (!sesionElegida || !sesionElegida.dataset.sesionId) return;
+        const tipo = selectTipo.value;
+        const selectFecha = ticket.querySelector(".selectFecha");
+        const fecha = selectFecha ? selectFecha.value : "";
         const precio = tipo === "Aleatoria" ? sesionElegida.dataset.aleatoria : sesionElegida.dataset.elegida;
-        const cantidad = Number(ticket.querySelector(".cantidadTicket").textContent);
-        total += Number(precio) * cantidad;
+        const precioFinal = precioConDescuento(precio, fecha);
+        const cantidad = Number(campoCantidad.textContent);
+        if (!Number.isFinite(precioFinal) || !Number.isFinite(cantidad) || precioFinal < 0 || cantidad <= 0) return;
+        total += precioFinal * cantidad;
     });
+    total = Math.round((Number.isFinite(total) && total >= 0 ? total : 0) * 100) / 100;
     const cajaTotal = document.querySelector(".precioTotalCarrito p");
+    if (!cajaTotal) return;
     cajaTotal.textContent = "";
     const etiquetaTotal = document.createElement("span");
     etiquetaTotal.textContent = "Total";
@@ -1838,10 +1949,24 @@ async function contarLibres(sesionId) {
     return butacas.filter(b => b.estado === "LIBRE").length;
 }
 
+// Datos de la compra en curso mientras se rellena el formulario de pago
+let pagoPendiente = null;
+let pagoEnProceso = false;
+
 async function procesarPago() {
-    const tipoButaca = document.querySelector(".tipoButaca").value;
-    const sesionId = document.querySelector(".PreTicketSala").dataset.sesionId;
-    const cantidad = Number(document.querySelector(".cantidadTicket").textContent);
+    const tipoButacaField = document.querySelector(".tipoButaca");
+    const sesionField = document.querySelector(".PreTicketSala");
+    const cantidadField = document.querySelector(".cantidadTicket");
+    if (!tipoButacaField || !sesionField || !cantidadField) return;
+
+    const tipoButaca = tipoButacaField.value;
+    const sesionId = sesionField.dataset.sesionId;
+    const cantidad = Number(cantidadField.textContent);
+
+    if (!sesionId) {
+        pushNotifyError("Sesión incompleta", "Selecciona la fecha y la hora de la entrada");
+        return;
+    }
 
     // Validar cantidad <= libres
     const libres = await contarLibres(sesionId);
@@ -1851,11 +1976,184 @@ async function procesarPago() {
     }
 
     if (tipoButaca === "Elegida") {
-        abrirButacas();
+        // Si ya hay butacas confirmadas para esta sesión y cantidad, se pide el pago
+        const butacasListas = pagoPendiente &&
+            pagoPendiente.tipoButaca === "Elegida" &&
+            String(pagoPendiente.sesionId) === String(sesionId) &&
+            pagoPendiente.cantidad === cantidad &&
+            Array.isArray(pagoPendiente.butacaIds) &&
+            pagoPendiente.butacaIds.length === cantidad;
+        if (butacasListas) {
+            abrirModalPago();
+        } else {
+            // Primero se eligen las butacas; el pago se pide después
+            pagoPendiente = null;
+            await abrirButacas();
+        }
     } else {
-        // Aleatoria: compra directa
-        await comprarEntradas(sesionId, "Aleatoria", cantidad, []);
+        // Aleatoria: se paga y luego se asignan las butacas
+        pagoPendiente = { tipoButaca, sesionId, cantidad, butacaIds: [] };
+        abrirModalPago();
     }
+}
+
+function formatearImportePago() {
+    const importe = document.querySelector(".total-importe");
+    const totalPago = document.getElementById("pago-total");
+    const boton = document.getElementById("btn-pagar");
+    const texto = importe ? importe.textContent.trim() : "0,00 €";
+    if (totalPago) totalPago.textContent = texto;
+    if (boton) boton.textContent = "Pagar " + texto;
+}
+
+function abrirModalPago() {
+    const modal = document.getElementById("modal-pago");
+    const form = document.getElementById("form-pago");
+    const mensaje = document.getElementById("pago-mensaje");
+    if (!modal) return;
+
+    if (form) form.reset();
+    if (mensaje) {
+        mensaje.textContent = "";
+        mensaje.classList.remove("ok");
+    }
+    if (modal.classList.contains("pago-procesando")) return;
+    formatearImportePago();
+    modal.hidden = false;
+    const titular = document.getElementById("pago-titular");
+    if (titular) titular.focus();
+}
+
+function cerrarPago() {
+    if (pagoEnProceso) return;
+    const modal = document.getElementById("modal-pago");
+    if (modal) modal.hidden = true;
+    pagoPendiente = null;
+}
+
+// Algoritmo de Luhn: comprueba el dígito de control de un número de tarjeta
+function validarLuhn(numero) {
+    if (!/^\d+$/.test(numero)) return false;
+    let suma = 0;
+    let duplicar = false;
+    for (let i = numero.length - 1; i >= 0; i--) {
+        let digito = Number(numero[i]);
+        if (duplicar) {
+            digito *= 2;
+            if (digito > 9) digito -= 9;
+        }
+        suma += digito;
+        duplicar = !duplicar;
+    }
+    return suma % 10 === 0;
+}
+
+function validarCaducidadPago(valor) {
+    const coincidencia = /^(\d{2})\/(\d{2})$/.exec(valor);
+    if (!coincidencia) return false;
+    const mes = Number(coincidencia[1]);
+    const anio = 2000 + Number(coincidencia[2]);
+    if (mes < 1 || mes > 12) return false;
+    const ahora = new Date();
+    const finMes = new Date(anio, mes, 0, 23, 59, 59);
+    return finMes >= ahora;
+}
+
+async function confirmarPago() {
+    if (pagoEnProceso) return;
+    const titular = document.getElementById("pago-titular");
+    const tarjeta = document.getElementById("pago-tarjeta");
+    const caducidad = document.getElementById("pago-caducidad");
+    const cvv = document.getElementById("pago-cvv");
+    const mensaje = document.getElementById("pago-mensaje");
+    const boton = document.getElementById("btn-pagar");
+    const modal = document.getElementById("modal-pago");
+    if (!titular || !tarjeta || !caducidad || !cvv || !mensaje || !boton || !modal || !pagoPendiente) return;
+
+    mensaje.textContent = "";
+    const nombreTitular = titular.value.trim();
+    const numeroTarjeta = tarjeta.value.replace(/\D/g, "");
+    const fechaCaducidad = caducidad.value.trim();
+    const codigoCvv = cvv.value.replace(/\D/g, "");
+
+    if (nombreTitular.length < 3) {
+        mensaje.textContent = "Escribe el nombre del titular de la tarjeta.";
+        titular.focus();
+        return;
+    }
+    if (numeroTarjeta.length !== 16) {
+        mensaje.textContent = "El número de tarjeta debe tener 16 dígitos.";
+        tarjeta.focus();
+        return;
+    }
+    if (!validarLuhn(numeroTarjeta)) {
+        mensaje.textContent = "El número de tarjeta no es válido. Revisa los dígitos.";
+        tarjeta.focus();
+        return;
+    }
+    if (!validarCaducidadPago(fechaCaducidad)) {
+        mensaje.textContent = "La caducidad debe tener el formato MM/AA y no estar vencida.";
+        caducidad.focus();
+        return;
+    }
+    if (codigoCvv.length < 3 || codigoCvv.length > 4) {
+        mensaje.textContent = "El CVV debe tener 3 o 4 dígitos.";
+        cvv.focus();
+        return;
+    }
+
+    pagoEnProceso = true;
+    modal.classList.add("pago-procesando");
+    boton.disabled = true;
+    boton.textContent = "Procesando pago...";
+
+    // Simula la respuesta de la pasarela de pago
+    await new Promise(resolver => setTimeout(resolver, 900));
+
+    const datosCompra = pagoPendiente;
+    pagoEnProceso = false;
+    modal.classList.remove("pago-procesando");
+    boton.disabled = false;
+    modal.hidden = true;
+    pagoPendiente = null;
+
+    const compraOk = await comprarEntradas(
+        datosCompra.sesionId,
+        datosCompra.tipoButaca,
+        datosCompra.cantidad,
+        datosCompra.butacaIds || []
+    );
+    if (compraOk && datosCompra.tipoButaca === "Elegida") {
+        asientosSeleccionados.clear();
+    }
+}
+
+// Formato automático de los campos del formulario de pago
+const inputPagoTarjeta = document.getElementById("pago-tarjeta");
+if (inputPagoTarjeta) {
+    inputPagoTarjeta.addEventListener("input", () => {
+        const digitos = inputPagoTarjeta.value.replace(/\D/g, "").slice(0, 16);
+        inputPagoTarjeta.value = digitos.replace(/(.{4})/g, "$1 ").trim();
+    });
+}
+
+const inputPagoCaducidad = document.getElementById("pago-caducidad");
+if (inputPagoCaducidad) {
+    inputPagoCaducidad.addEventListener("input", () => {
+        let digitos = inputPagoCaducidad.value.replace(/\D/g, "").slice(0, 4);
+        if (digitos.length >= 3) {
+            inputPagoCaducidad.value = digitos.slice(0, 2) + "/" + digitos.slice(2);
+        } else {
+            inputPagoCaducidad.value = digitos;
+        }
+    });
+}
+
+const inputPagoCvv = document.getElementById("pago-cvv");
+if (inputPagoCvv) {
+    inputPagoCvv.addEventListener("input", () => {
+        inputPagoCvv.value = inputPagoCvv.value.replace(/\D/g, "").slice(0, 4);
+    });
 }
 
 async function confirmarCompraButacas() {
@@ -1865,10 +2163,16 @@ async function confirmarCompraButacas() {
         pushNotifyError("Seleccion incompleta", "Debes seleccionar " + cantidad + " butacas");
         return;
     }
-    const ok = await comprarEntradas(sesionId, "Elegida", cantidad, Array.from(asientosSeleccionados));
-    if (ok) {
-        asientosSeleccionados.clear();
-    }
+    // Guarda las butacas elegidas, cierra la ventana y deja el carrito visible.
+    // El pago se pedirá al pulsar «Realizar pago».
+    pagoPendiente = {
+        tipoButaca: "Elegida",
+        sesionId,
+        cantidad,
+        butacaIds: Array.from(asientosSeleccionados)
+    };
+    cerrarButacas();
+    PushNotify("Butacas seleccionadas", "Pulsa «Realizar pago» para completar la compra");
 }
 
 async function comprarEntradas(sesionId, seleccion, cantidad, butacaIds) {
@@ -2001,6 +2305,46 @@ if (tipoContacto) {
     if (mensajeContacto) mensajeContacto.addEventListener("input", actualizarContadorContacto);
     actualizarAyudaContacto();
     actualizarContadorContacto();
+}
+
+// Abre Contacto con el tipo «Devolución» y los datos de la entrada ya escritos.
+// Las devoluciones las procesa el equipo, no se borran desde la ventana de Tickets.
+function irAContactoDevolucion(ticket) {
+    const tipo = document.getElementById("contacto-tipo");
+    const asunto = document.getElementById("contacto-asunto");
+    const mensaje = document.getElementById("contacto-mensaje");
+    const caja = document.getElementById("mensaje-contacto");
+    const seccion = document.getElementById("contacto");
+    if (!tipo || !asunto || !mensaje) return;
+
+    actualizarPrefillContacto();
+    tipo.value = "Devolución";
+    actualizarAyudaContacto();
+
+    const precio = Number(ticket.precio_total);
+    const importe = Number.isFinite(precio)
+        ? precio.toFixed(2).replace(".", ",") + " €"
+        : String(ticket.precio_total || "");
+    asunto.value = "Devolución de mi entrada de " + (ticket.pelicula || "la película");
+    mensaje.value =
+        "Hola, quiero solicitar la devolución de esta entrada:\n" +
+        "- Película: " + (ticket.pelicula || "—") + "\n" +
+        "- Sala: " + (ticket.sala || "—") + (ticket.tipo_sala ? " (" + ticket.tipo_sala + ")" : "") + "\n" +
+        "- Fecha y hora: " + formatearFechaHoraSesion(ticket.fecha_hora) + "\n" +
+        "- Butaca: fila " + (ticket.fila != null ? ticket.fila : "—") +
+        ", número " + (ticket.numero_butaca != null ? ticket.numero_butaca : "—") + "\n" +
+        "- Tipo: " + (ticket.seleccion || "—") + (importe ? " · " + importe : "") + "\n\n" +
+        "Gracias.";
+    actualizarContadorContacto();
+    if (caja) {
+        caja.textContent = "";
+        caja.classList.remove("ok");
+    }
+
+    if (seccion) {
+        seccion.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    setTimeout(() => mensaje.focus({ preventScroll: true }), 350);
 }
 
 // Envía el mensaje al backend (POST /api/contacto) y muestra la respuesta en
